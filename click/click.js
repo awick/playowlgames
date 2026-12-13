@@ -1463,9 +1463,19 @@
     canvas.style.cursor = over ? 'pointer' : 'default';
   });
   canvas.addEventListener('pointerleave', () => { pointer.x = pointer.y = null; });
-  canvas.addEventListener('keydown', ev => {
-    if ((ev.key === ' ' || ev.key === 'Enter') && !ev.repeat && !ending) { ev.preventDefault(); hootAt(owl.x, owl.y - owl.r * 0.6); }
+  // Space hoots wherever focus is (clicking in the shop leaves it on a button there),
+  // unless you're typing or a card is open. Enter still presses a focused button or
+  // link, and hoots when nothing else would take it.
+  const typing = el => !!el && (/INPUT|TEXTAREA|SELECT/.test(el.tagName) || el.isContentEditable);
+  const takesEnter = el => !!el && el !== canvas && !!el.closest('button, a, input, select, textarea, [tabindex], [role=button]');
+  document.addEventListener('keydown', ev => {
+    if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey || typing(ev.target) || modalOpen()) return;
+    if (!(ev.key === ' ' || (ev.key === 'Enter' && !takesEnter(ev.target)))) return;
+    ev.preventDefault(); // no page scroll, and no press of a focused button
+    if (!ev.repeat && !ending) hootAt(owl.x, owl.y - owl.r * 0.6);
   });
+  // a focused button would also be pressed when Space comes back up
+  document.addEventListener('keyup', ev => { if (ev.key === ' ' && !typing(ev.target) && !modalOpen()) ev.preventDefault(); });
   canvas.addEventListener('contextmenu', ev => ev.preventDefault());
 
   // ---- shop -----------------------------------------------------------------
