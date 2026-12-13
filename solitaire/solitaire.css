@@ -222,3 +222,5 @@ table.points td:last-child { text-align: right; font-family: "IBM Plex Mono", mo
    The sad parts are in the shared card symbols in index.html; page CSS can't reach
    into a <use>, but these variables are inherited into it */
 body.sad-owls { --sd: inline; --hp: none; --pp: 2.6px; }
+/* the owl on the card backs is a picture, so it has its own sad copy */
+body.sad-owls .card .back { background-image: url("back-sad.svg"); }
