@@ -79,7 +79,7 @@
     return {
       v: 1, started: Date.now(), feathers: 0, xp: 0, owned: [],
       days: [], streak: 0, bestStreak: 0, lastDay: null, done: { day: null, games: [], bonus: false },
-      stage: { sums: 1, eyes: 1, words: 1, pairs: 1 }, eyesMs: 400, eyesV: 2,
+      stage: { sums: 1, eyes: 1, words: 1, pairs: 1 }, eyesMs: 400, eyesV: 3,
       hist: { sums: [], eyes: [], words: [], pairs: [] }, best: {}, recentWords: [], plays: 0,
     };
   }
@@ -95,6 +95,13 @@
       if (s.hist && s.hist.eyes) s.hist.eyes.forEach(h => { h.s = map[h.s] || h.s; });
       if (s.best) for (const k of [3, 2]) if (s.best[`eyes${k}`] !== undefined) { s.best[`eyes${map[k]}`] = s.best[`eyes${k}`]; delete s.best[`eyes${k}`]; }
       s.eyesV = 2;
+    }
+    if (s.eyesV === 2) { // 5 stages became 7: old 4 (8 spots, 14 triangles) is new 5, old 5 is new 7
+      const map = { 1: 1, 2: 2, 3: 3, 4: 5, 5: 7 };
+      if (s.stage && s.stage.eyes) s.stage.eyes = map[s.stage.eyes] || s.stage.eyes;
+      if (s.hist && s.hist.eyes) s.hist.eyes.forEach(h => { h.s = map[h.s] || h.s; });
+      if (s.best) for (const k of [5, 4]) if (s.best[`eyes${k}`] !== undefined) { s.best[`eyes${map[k]}`] = s.best[`eyes${k}`]; delete s.best[`eyes${k}`]; }
+      s.eyesV = 3;
     }
     return s;
   }
@@ -285,11 +292,14 @@
 
   // ---- the games ---------------------------------------------------------------------------
   // pace: what's recorded each session, and whether lower is better (it is, for all four)
+  // Times in words, not "ms" or "s": seconds, with two decimals under one second.
+  const secs = v => v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : String(Math.round(v));
+  const flashWords = ms => `${secs(ms / 1000)}-second flash`;
   const GAMES = {
-    sums: { name: 'Quick Sums', icon: '➕', color: '#f97316', desc: 'Twelve easy sums, as quick as you can.', unit: v => `${v.toFixed(1)}s a sum`, stages: 8 },
-    eyes: { name: 'Owl Eyes', icon: '👀', color: '#14b8a6', desc: 'Spot the owl and the mouse in a flash.', unit: v => `${Math.round(v)}ms flash`, stages: 5 },
-    words: { name: 'Word Nest', icon: '🔤', color: '#a855f7', desc: 'Crossword clues, one word at a time.', unit: v => `${v.toFixed(1)}s a word`, stages: 6 },
-    pairs: { name: 'Owl Pairs', icon: '🃏', color: '#3b82f6', desc: 'Turn the cards and find the pairs.', unit: v => `${Math.round(v)}s a game`, stages: 5 },
+    sums: { name: 'Quick Sums', icon: '➕', color: '#f97316', desc: 'Twelve easy sums, as quick as you can.', unit: v => `${secs(v)} seconds a sum`, stages: 8 },
+    eyes: { name: 'Owl Eyes', icon: '👀', color: '#14b8a6', desc: 'Spot the owl and the mouse in a flash.', unit: flashWords, stages: 7 },
+    words: { name: 'Word Nest', icon: '🔤', color: '#a855f7', desc: 'Crossword clues, one word at a time.', unit: v => `${secs(v)} seconds a word`, stages: 6 },
+    pairs: { name: 'Owl Pairs', icon: '🃏', color: '#3b82f6', desc: 'Turn the cards and find the pairs.', unit: v => `${secs(v)} seconds a game`, stages: 5 },
   };
   let run = null; // the game being played
   const stage = $('#stage');
@@ -299,7 +309,7 @@
   }
   function showCombo() {
     const c = $('#combo');
-    c.textContent = run.combo >= 3 ? `🔥 ${run.combo} in a row` : '';
+    c.textContent = run.combo >= 3 ? `🔥 ${run.combo} right in a row` : '';
     if (run.combo >= 3) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
     $('#playFeathers').textContent = run.earned ? `🪶 +${fmtN(run.earned)}` : '';
   }
@@ -338,7 +348,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').classList.contains('hidden')) closeSheet(); });
 
   // The end of a game: record the pace, adjust the stage, mark today, level up.
-  function finish({ value, right, of, stageUp, stageDown, extra = [] }) {
+  function finish({ value, right, of, stageUp, stageDown, extra = [], tip = '' }) {
     if (!run || !run.live) return;
     run.live = false;
     const id = run.id, g = GAMES[id], st = state.stage[id];
@@ -383,11 +393,11 @@
       <div class="result-grid">
         <div><b>${g.unit(value)}</b><span>your pace${isBest && oldBest !== undefined ? ' · new best!' : ''}${extra.map(([k, v]) => ` · ${v} ${k}`).join('')}</span></div>
         <div><b>🪶 +${fmtN(run.earned)}</b><span>feathers</span></div>
-        <div><b>${run.bestCombo}</b><span>best run in a row</span></div>
+        <div><b>${run.bestCombo}</b><span>most right in a row</span></div>
         <div><b>Stage ${st}</b><span>of ${g.stages}</span></div>
       </div>
       ${leveled ? `<div class="result-note up">🎉 <b>Level up!</b> Your owl is now <b>${titleOf(L)}</b> (level ${L}).</div>` : ''}
-      ${bonus}${note}
+      ${bonus}${note}${tip ? `<div class="result-note">👀 ${tip}</div>` : ''}
       <div class="row">
         <button id="rAgain">Play again</button>
         ${next ? `<button id="rNext" class="primary">Next: ${GAMES[next].name}</button>` : '<button id="rHome" class="primary">To the tree</button>'}
@@ -400,27 +410,61 @@
   const IMPL = {};
 
   // ---- Quick Sums ------------------------------------------------------------------------
-  function makeSum(s) {
+  // The kinds of sum each stage uses: [operator, () => [first number, second number]].
+  function sumOps(s) {
     const r = (a, b) => a + rnd(b - a + 1);
-    const add = (a, b) => [`${a} + ${b}`, a + b], sub = (a, b) => [`${a} − ${b}`, a - b], mul = (a, b) => [`${a} × ${b}`, a * b];
-    const div = (a, b) => [`${a * b} ÷ ${a}`, b];
-    const pool = [];
-    if (s === 1) pool.push(() => add(r(1, 9), r(1, 9)));
-    if (s === 2) pool.push(() => add(r(2, 12), r(2, 8)), () => { const a = r(5, 20), b = r(1, Math.min(9, a)); return sub(a, b); });
-    if (s === 3) pool.push(() => add(r(10, 89), r(2, 9)), () => { const a = r(12, 99); return sub(a, r(2, 9)); }, () => mul(r(2, 5), r(2, 5)));
-    if (s === 4) pool.push(() => add(r(10, 60), r(10, 39)), () => { const a = r(20, 99); return sub(a, r(5, a - 5)); }, () => mul(r(2, 5), r(2, 9)));
-    if (s === 5) pool.push(() => add(r(15, 75), r(15, 75)), () => { const a = r(30, 99); return sub(a, r(11, a - 5)); }, () => mul(r(2, 9), r(2, 9)), () => div(r(2, 5), r(2, 9)));
-    if (s === 6) pool.push(() => add(r(25, 99), r(25, 99)), () => { const a = r(40, 150); return sub(a, r(12, a - 10)); }, () => mul(r(3, 9), r(3, 9)), () => div(r(2, 9), r(2, 9)));
-    if (s === 7) pool.push(() => add(r(100, 400), r(20, 99)), () => { const a = r(100, 400); return sub(a, r(20, 99)); }, () => mul(r(11, 25), r(2, 6)), () => div(r(3, 12), r(3, 12)));
-    if (s >= 8) pool.push(() => add(r(100, 900), r(100, 400)), () => { const a = r(200, 900); return sub(a, r(50, a - 50)); }, () => mul(r(12, 40), r(3, 9)), () => div(r(6, 12), r(6, 15)));
-    return pick(pool)();
+    const div = (a, b) => ['÷', () => { const x = r(a[0], a[1]), y = r(b[0], b[1]); return [x * y, x]; }];
+    if (s === 1) return [['+', () => [r(1, 9), r(1, 9)]]];
+    if (s === 2) return [['+', () => [r(2, 12), r(2, 8)]], ['−', () => { const a = r(5, 20); return [a, r(1, Math.min(9, a))]; }]];
+    if (s === 3) return [['+', () => [r(10, 89), r(2, 9)]], ['−', () => [r(12, 99), r(2, 9)]], ['×', () => [r(2, 5), r(2, 5)]]];
+    if (s === 4) return [['+', () => [r(10, 60), r(10, 39)]], ['−', () => { const a = r(20, 99); return [a, r(5, a - 5)]; }], ['×', () => [r(2, 5), r(2, 9)]]];
+    if (s === 5) return [['+', () => [r(15, 75), r(15, 75)]], ['−', () => { const a = r(30, 99); return [a, r(11, a - 5)]; }], ['×', () => [r(2, 9), r(2, 9)]], div([2, 5], [2, 9])];
+    if (s === 6) return [['+', () => [r(25, 99), r(25, 99)]], ['−', () => { const a = r(40, 150); return [a, r(12, a - 10)]; }], ['×', () => [r(3, 9), r(3, 9)]], div([2, 9], [2, 9])];
+    if (s === 7) return [['+', () => [r(100, 400), r(20, 99)]], ['−', () => [r(100, 400), r(20, 99)]], ['×', () => [r(11, 25), r(2, 6)]], div([3, 12], [3, 12])];
+    return [['+', () => [r(100, 900), r(100, 400)]], ['−', () => { const a = r(200, 900); return [a, r(50, a - 50)]; }], ['×', () => [r(12, 40), r(3, 9)]], div([6, 12], [6, 15])];
+  }
+  const SUM_FN = { '+': (a, b) => a + b, '−': (a, b) => a - b, '×': (a, b) => a * b, '÷': (a, b) => a / b };
+  const sumOf = (op, a, b) => [`${a} ${op} ${b}`, SUM_FN[op](a, b)];
+  function makeSum(s, ops = sumOps(s)) { const [op, gen] = pick(ops); return sumOf(op, ...gen()); }
+  // A pattern to keep her awake: 3 or 4 sums whose answers count up (10, 11, 12, or by
+  // the times table), then one that looks like the next but isn't.
+  function patternSums(ops) {
+    const kinds = ops.filter(([op]) => op !== '÷');
+    if (!kinds.length) return null;
+    const [op, gen] = pick(kinds), len = 3 + rnd(2), out = [];
+    let [a, b] = gen();
+    if (op === '×') {
+      a = Math.max(2, a);
+      for (let i = 0; i < len; i++) out.push(sumOf(op, a, b + i));
+      out.push(sumOf(op, a + (a > 2 && Math.random() < 0.5 ? -1 : 1), b + len)); // a different first number
+    } else {
+      if (op === '−') b = Math.min(b, a - 1);
+      for (let i = 0; i < len; i++) out.push(sumOf(op, a + i, b));
+      const ds = [-2, -1, 1, 2].filter(d => b + d >= 1 && (op === '+' || b + d <= a + len));
+      out.push(sumOf(op, a + len, b + pick(ds))); // a different second number
+    }
+    return out;
+  }
+  // A round's sums: on stages 1 to 3 all one kind (all adding, say), and most rounds have
+  // one pattern somewhere in them.
+  function planSums(s, n) {
+    let ops = sumOps(s);
+    if (s <= 3) ops = [pick(ops)];
+    const pat = Math.random() < 0.6 ? patternSums(ops) : null, at = pat ? rnd(n - pat.length + 1) : -1, out = [];
+    while (out.length < n) {
+      if (out.length === at) { out.push(...pat); continue; }
+      let q; do { q = makeSum(s, ops); } while (out.length && q[0] === out[out.length - 1][0]);
+      out.push(q);
+    }
+    return out;
   }
   IMPL.sums = run => {
     const s = state.stage.sums;
     run.n = 12;
     stage.innerHTML = `<div class="prompt-card" id="card"><div class="sum"><span id="q"></span> = <span class="ans" id="a">&nbsp;</span></div><div class="hint-line" id="hint"></div></div>
       <div class="pad">${[7, 8, 9, 4, 5, 6, 1, 2, 3].map(n => `<button data-k="${n}">${n}</button>`).join('')}<button class="fn" data-k="back" aria-label="Delete">⌫</button><button data-k="0">0</button><button class="fn" data-k="clear" aria-label="Clear">C</button></div>`;
-    let ans = 0, typed = '', tq = 0, busy = false, last = '';
+    let ans = 0, typed = '', tq = 0, busy = false;
+    const qs = planSums(s, run.n);
     const card = $('#card');
     function next() {
       if (!run.live) return;
@@ -428,8 +472,8 @@
         const avg = run.times.reduce((a, b) => a + b, 0) / run.times.length;
         return finish({ value: avg, right: run.right, of: run.n, stageUp: run.right >= 11 && avg <= 5, stageDown: run.right < 9 });
       }
-      let q; do { q = makeSum(s); } while (q[0] === last);
-      last = q[0]; ans = q[1]; typed = '';
+      const q = qs[run.i];
+      ans = q[1]; typed = '';
       $('#q').textContent = q[0]; $('#a').innerHTML = '&nbsp;'; $('#hint').textContent = '';
       card.className = 'prompt-card'; tq = performance.now(); busy = false; setProgress();
     }
@@ -468,18 +512,40 @@
   const MOUSE = '<g><path d="M-9 3 Q-16 6 -18 0" stroke="#e7e5e4" stroke-width="1.6" fill="none"/><ellipse cx="0" cy="2" rx="10" ry="6.5" fill="#a8a29e"/><circle cx="7" cy="-3" r="3.6" fill="#d6d3d1"/><circle cx="7" cy="-3" r="2" fill="#fda4af"/><circle cx="9" cy="1" r="1.2" fill="#1c1917"/><circle cx="12" cy="3" r="1" fill="#fb7185"/></g>';
   const LEAF = '<path d="M0 -7 L6.5 5 L-6.5 5Z" fill="#a8a29e" stroke="#78716c" stroke-width="1"/>';
   // Stages: where the mouse can be (4 spots, then 8, then 16) and how many grey triangles
-  // crowd the picture.
-  const EYES_STAGES = [null, { spots: 4, leaves: 0 }, { spots: 4, leaves: 10 }, { spots: 8, leaves: 0 }, { spots: 8, leaves: 14 }, { spots: 16, leaves: 22 }];
+  // crowd the picture, in small steps so moving up feels like progress.
+  const EYES_STAGES = [null, { spots: 4, leaves: 0 }, { spots: 4, leaves: 4 }, { spots: 8, leaves: 0 }, { spots: 8, leaves: 6 },
+    { spots: 8, leaves: 12 }, { spots: 16, leaves: 12 }, { spots: 16, leaves: 22 }];
   function eyesSpots(n) {
     const out = [], ring = (count, r, turn) => { for (let k = 0; k < count; k++) { const a = k * 2 * Math.PI / count - Math.PI / 2 + turn; out.push([50 + Math.cos(a) * r, 50 + Math.sin(a) * r]); } };
     ring(Math.min(n, 8), 38, 0);
     if (n > 8) ring(8, 24, Math.PI / 8);
     return out;
   }
+  // Which side the mouse was on, and whether she found it: L/R a miss, l/r found, the
+  // last 300. Mice straight up or down don't count.
+  function noteSide(x, found) {
+    if (Math.abs(x - 50) < 5) return;
+    const c = x < 50 ? 'l' : 'r';
+    state.eyesSides = ((state.eyesSides || '') + (found ? c : c.toUpperCase())).slice(-300);
+  }
+  // A side she misses clearly more often than the other, over enough rounds to be sure
+  // (at least 40 mice on each side, twice as many misses, and a two-proportion z of 2.5+).
+  function sideMisses() {
+    const t = state.eyesSides || '', n = ch => t.split(ch).length - 1;
+    const L = { n: n('l') + n('L'), m: n('L') }, R = { n: n('r') + n('R'), m: n('R') };
+    if (L.n < 40 || R.n < 40) return null;
+    const pl = L.m / L.n, pr = R.m / R.n, p = (L.m + R.m) / (L.n + R.n);
+    const se = Math.sqrt(p * (1 - p) * (1 / L.n + 1 / R.n));
+    if (!se) return null;
+    const z = (pl - pr) / se, worse = z > 0 ? 'left' : 'right', [hi, lo] = z > 0 ? [pl, pr] : [pr, pl];
+    if (Math.abs(z) < 2.5 || hi < lo * 2 || hi - lo < 0.1) return null;
+    return { worse, other: worse === 'left' ? 'right' : 'left', hi: Math.round(hi * 100), lo: Math.round(lo * 100) };
+  }
+  const sideNote = sm => `You miss the mouse on the <b>${sm.worse}</b> side more often than on the ${sm.other} (about ${sm.hi} in 100 times, against ${sm.lo} in 100). That can just be a habit of where you look, but if it keeps showing up, it's worth mentioning to an eye doctor: a check of your side vision is quick and easy.`;
   IMPL.eyes = run => {
-    const st = clamp(state.stage.eyes, 1, 5), cfg = EYES_STAGES[st];
+    const st = clamp(state.stage.eyes, 1, 7), cfg = EYES_STAGES[st];
     run.n = 10;
-    let ms = clamp(state.eyesMs || 400, 17, 1000), both = 0;
+    let ms = clamp(state.eyesMs || 400, 17, 1000), both = 0, streak = 0;
     const msStart = ms;
     stage.innerHTML = `<div class="eyes-q" id="eq">Ready?</div><div class="eyes-wrap"><div class="eyes-box" id="box"></div><div class="choice-row hidden" id="owlPick">
       <button class="choice" data-o="brown">${owlSvg('brown')}Brown owl</button><button class="choice" data-o="snowy">${owlSvg('snowy')}Snowy owl</button></div>
@@ -492,7 +558,10 @@
       if (run.i >= run.n) {
         const up = ms <= 90 && both >= 7, down = (ms >= 700 || both < 4) && st > 1; // fewer than 4 of 10 means this stage is too hard for now
         state.eyesMs = up ? Math.max(ms * 2.5, 200) : down ? 300 : ms; // a new stage starts with a longer flash
-        return finish({ value: ms, right: both, of: run.n, stageUp: up, stageDown: down, extra: [['to start', `${Math.round(msStart)}ms`]] });
+        // a side she keeps missing: said after a round at most once a week (always on Your pace)
+        const sm = sideMisses(), weekAgo = Date.now() - 7 * 864e5;
+        const sideTip = sm && !(state.eyesSideTold > weekAgo) ? (state.eyesSideTold = Date.now(), sideNote(sm)) : '';
+        return finish({ value: ms, right: both, of: run.n, stageUp: up, stageDown: down, extra: [['to start', flashWords(msStart)]], tip: sideTip });
       }
       setProgress();
       target = Math.random() < 0.5 ? 'brown' : 'snowy';
@@ -550,15 +619,17 @@
       if (!sp || phase !== 'mouse') return;
       phase = 'shown';
       const i = Number(sp.dataset.i), gotMouse = i === mouseAt, [mx, my] = spots[mouseAt];
+      noteSide(mx, gotMouse);
       // show where it was
       box.querySelector('svg').insertAdjacentHTML('beforeend', `<circle cx="${mx}" cy="${my}" r="9" fill="none" stroke="${gotMouse ? '#22c55e' : '#fbbf24'}" stroke-width="2.5"/><g transform="translate(${mx} ${my}) scale(.55)">${MOUSE}</g>`);
       if (gotOwl && gotMouse) {
-        both++; run.right++;
+        both++; run.right++; streak++;
         reward(box, 10 + (ms < 100 ? 6 : ms < 200 ? 4 : ms < 400 ? 2 : 0));
-        ms = Math.max(17, ms * 0.85);
-        $('#eq').textContent = 'Yes! Both right. A bit quicker now.';
+        // three or more right in a row speeds up faster, so quick players get to their limit sooner
+        ms = Math.max(17, ms * (streak >= 3 ? 0.75 : 0.85));
+        $('#eq').textContent = streak >= 3 ? 'Yes! Both right. Quicker still!' : 'Yes! Both right. A bit quicker now.';
       } else {
-        miss();
+        miss(); streak = 0;
         ms = Math.min(1000, ms * 1.2);
         $('#eq').textContent = gotOwl ? 'Right owl! The mouse was here.' : gotMouse ? `Right spot! It was the ${target} owl.` : `It was the ${target} owl, and the mouse was here.`;
         if (gotOwl || gotMouse) { state.feathers += 4; state.xp += 4; run.earned += 4; updateChips(); showCombo(); }
@@ -722,7 +793,7 @@
       return `<div class="shop-item${have ? ' owned' : ''}"><span class="si">${d.icon}</span><div><div class="sn">${d.name}</div><div class="sd">${d.desc}</div></div>
         ${have ? '<span class="have">✓ In the tree</span>' : `<button data-d="${d.id}" ${state.feathers < d.cost ? 'disabled' : ''}>🪶 ${fmtN(d.cost)}</button>`}</div>`;
     }).join('');
-    openSheet(`<h2>🌳 Decorate the tree</h2><p>You have <b>🪶 ${fmtN(state.feathers)}</b> feathers. Earn more with right answers, quick answers and runs in a row.</p><div class="shop-list">${html}</div>`, '#16a34a');
+    openSheet(`<h2>🌳 Decorate the tree</h2><p>You have <b>🪶 ${fmtN(state.feathers)}</b> feathers. Earn more with right answers, quick answers, and several right answers in a row.</p><div class="shop-list">${html}</div>`, '#16a34a');
     $('#sheetBody .shop-list').onclick = e => {
       const b = e.target.closest('button[data-d]'); if (!b) return;
       const d = DECOS.find(x => x.id === b.dataset.d);
@@ -752,7 +823,7 @@
     const blocks = GAME_IDS.map(id => {
       const g = GAMES[id], h = state.hist[id], last = h.slice(-1)[0], st = state.stage[id], best = state.best[`${id}${st}`];
       return `<div class="pace-block" style="--c:${g.color}"><div class="pt"><span>${g.icon} ${g.name}</span><span class="pv">${last ? g.unit(last.v) : '–'}</span></div>
-        <div class="pn">Stage ${st} of ${g.stages}${best !== undefined ? ` · best at this stage: ${g.unit(best)}` : ''} · played ${h.length} time${h.length === 1 ? '' : 's'}</div>${chart(h, g.color)}</div>`;
+        <div class="pn">Stage ${st} of ${g.stages}${best !== undefined ? ` · best at this stage: ${g.unit(best)}` : ''} · played ${h.length} time${h.length === 1 ? '' : 's'}</div>${chart(h, g.color)}${id === 'eyes' && sideMisses() ? `<p class="pn">👀 ${sideNote(sideMisses())}</p>` : ''}</div>`;
     }).join('');
     openSheet(`<h2>📈 Your pace</h2>
       <p><b>🔥 ${state.lastDay === t || state.lastDay === yesterday() ? state.streak : 0} day${state.streak === 1 ? '' : 's'} in a row</b> · best ${state.bestStreak} · ${state.days.length} day${state.days.length === 1 ? '' : 's'} played</p>
@@ -767,7 +838,7 @@
     openSheet(`<h2>💡 Why these games?</h2>
       <p>Each game here is modeled on a kind of mental exercise that researchers have studied in older adults. A few minutes a day, most days, is the idea.</p>
       <h3>👀 Owl Eyes: speed of processing</h3>
-      <p>In the ACTIVE trial, adults 65 and older did a few weeks of training at spotting things that flash briefly in the middle and at the edges of the screen. Twenty years later, people who did that speed training plus a few booster sessions were diagnosed with dementia about 25% less often than those with no training (<a href="https://www.nih.gov/news-events/news-releases/cognitive-speed-training-over-weeks-may-delay-diagnosis-dementia-over-decades" target="_blank" rel="noopener">NIH, 2026</a>; <a href="https://www.hopkinsmedicine.org/news/newsroom/news-releases/2026/02/cognitive-speed-training-linked-to-lower-dementia-incidence-up-to-20-years-later" target="_blank" rel="noopener">Johns Hopkins</a>). Memory and reasoning training in the same trial didn't show that. Owl Eyes works the same way: the flash gets shorter as you get better.</p>
+      <p>In the ACTIVE trial, adults 65 and older did a few weeks of training at spotting things that flash briefly in the middle and at the edges of the screen. Twenty years later, people who did that speed training plus a few booster sessions were diagnosed with dementia about 25% less often than those with no training (<a href="https://www.nih.gov/news-events/news-releases/cognitive-speed-training-over-weeks-may-delay-diagnosis-dementia-over-decades" target="_blank" rel="noopener">NIH, 2026</a>; <a href="https://www.hopkinsmedicine.org/news/newsroom/news-releases/2026/02/cognitive-speed-training-linked-to-lower-dementia-incidence-up-to-20-years-later" target="_blank" rel="noopener">Johns Hopkins</a>). Memory and reasoning training in the same trial didn't show that. Owl Eyes works the same way: the flash gets shorter as you get better. It also notices if you keep missing the mouse on one side, and tells you, since that can be worth a check with your eye doctor.</p>
       <h3>🔤 Word Nest: crossword clues</h3>
       <p>In a trial with 107 people with mild memory problems, crossword puzzles did better than computer brain games over 78 weeks (<a href="https://medschool.duke.edu/news/study-shows-crossword-puzzles-beat-computer-games-slowing-memory-loss" target="_blank" rel="noopener">Duke and Columbia, 2022</a>).</p>
       <h3>➕ Quick Sums: simple arithmetic</h3>
@@ -845,5 +916,5 @@
   else if (!state.plays) setTimeout(() => toast('Tap a game to start. Tap the owl to say hello! 🦉', 5000), 600);
 
   // for testing in the console
-  window.wiseowl = { get state() { return state; }, set state(s) { state = s; }, get run() { return run; }, GAMES, levelOf, titleOf, renderHome, startGame, save, makeSum, confetti };
+  window.wiseowl = { get state() { return state; }, set state(s) { state = s; }, get run() { return run; }, GAMES, levelOf, titleOf, renderHome, startGame, save, makeSum, planSums, confetti };
 })();
