@@ -295,11 +295,13 @@
   // Times in words, not "ms" or "s": seconds, with two decimals under one second.
   const secs = v => v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : String(Math.round(v));
   const flashWords = ms => `${secs(ms / 1000)}-second flash`;
+  // "3 matches in a row", or just "1 match" when there was no streak
+  const inARow = (n, [one, many]) => n >= 2 ? `${n} ${many} in a row` : `${n} ${n === 1 ? one : many}`;
   const GAMES = {
-    sums: { name: 'Quick Sums', icon: '➕', color: '#f97316', desc: 'Twelve easy sums, as quick as you can.', unit: v => `${secs(v)} seconds a sum`, stages: 8 },
-    eyes: { name: 'Owl Eyes', icon: '👀', color: '#14b8a6', desc: 'Spot the owl and the mouse in a flash.', unit: flashWords, paceLabel: 'your flash for next time', stages: 7 },
-    words: { name: 'Word Nest', icon: '🔤', color: '#a855f7', desc: 'Crossword clues, one word at a time.', unit: v => `${secs(v)} seconds a word`, stages: 6 },
-    pairs: { name: 'Owl Pairs', icon: '🃏', color: '#3b82f6', desc: 'Turn the cards and find the pairs.', unit: v => `${secs(v)} seconds a game`, stages: 5 },
+    sums: { name: 'Quick Sums', icon: '➕', color: '#f97316', desc: 'Twelve easy sums, as quick as you can.', unit: v => `${secs(v)} seconds a sum`, inARow: ['right answer', 'right answers'], stages: 8 },
+    eyes: { name: 'Owl Eyes', icon: '👀', color: '#14b8a6', desc: 'Spot the owl and the mouse in a flash.', unit: flashWords, paceLabel: 'your flash for next time', inARow: ['time both right', 'times both right'], stages: 7 },
+    words: { name: 'Word Nest', icon: '🔤', color: '#a855f7', desc: 'Crossword clues, one word at a time.', unit: v => `${secs(v)} seconds a word`, inARow: ['word', 'words'], stages: 6 },
+    pairs: { name: 'Owl Pairs', icon: '🃏', color: '#3b82f6', desc: 'Turn the cards and find the pairs.', unit: v => `${secs(v)} seconds a game`, inARow: ['match', 'matches'], stages: 5 },
   };
   let run = null; // the game being played
   const stage = $('#stage');
@@ -309,7 +311,7 @@
   }
   function showCombo() {
     const c = $('#combo');
-    c.textContent = run.combo >= 3 ? `🔥 ${run.combo} right in a row` : '';
+    c.textContent = run.combo >= 3 ? `🔥 ${inARow(run.combo, GAMES[run.id].inARow)}` : '';
     if (run.combo >= 3) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
     $('#playFeathers').textContent = run.earned ? `🪶 +${fmtN(run.earned)}` : '';
   }
@@ -393,7 +395,7 @@
       <div class="result-grid">
         <div><b>${g.unit(value)}</b><span>${g.paceLabel || 'your pace'}${isBest && oldBest !== undefined ? ' · new best!' : ''}${extra.map(x => ` · ${x}`).join('')}</span></div>
         <div><b>🪶 +${fmtN(run.earned)}</b><span>feathers</span></div>
-        <div><b>${run.bestCombo}</b><span>most right in a row</span></div>
+        <div><b>${inARow(run.bestCombo, g.inARow)}</b><span>your best this game</span></div>
         <div><b>Stage ${st}</b><span>of ${g.stages}</span></div>
       </div>${chart}
       ${leveled ? `<div class="result-note up">🎉 <b>Level up!</b> Your owl is now <b>${titleOf(L)}</b> (level ${L}).</div>` : ''}
