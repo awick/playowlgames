@@ -297,7 +297,7 @@
   const flashWords = ms => `${secs(ms / 1000)}-second flash`;
   const GAMES = {
     sums: { name: 'Quick Sums', icon: '➕', color: '#f97316', desc: 'Twelve easy sums, as quick as you can.', unit: v => `${secs(v)} seconds a sum`, stages: 8 },
-    eyes: { name: 'Owl Eyes', icon: '👀', color: '#14b8a6', desc: 'Spot the owl and the mouse in a flash.', unit: flashWords, stages: 7 },
+    eyes: { name: 'Owl Eyes', icon: '👀', color: '#14b8a6', desc: 'Spot the owl and the mouse in a flash.', unit: flashWords, paceLabel: 'your flash for next time', stages: 7 },
     words: { name: 'Word Nest', icon: '🔤', color: '#a855f7', desc: 'Crossword clues, one word at a time.', unit: v => `${secs(v)} seconds a word`, stages: 6 },
     pairs: { name: 'Owl Pairs', icon: '🃏', color: '#3b82f6', desc: 'Turn the cards and find the pairs.', unit: v => `${secs(v)} seconds a game`, stages: 5 },
   };
@@ -348,7 +348,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').classList.contains('hidden')) closeSheet(); });
 
   // The end of a game: record the pace, adjust the stage, mark today, level up.
-  function finish({ value, right, of, stageUp, stageDown, extra = [], tip = '' }) {
+  function finish({ value, right, of, stageUp, stageDown, extra = [], tip = '', chart = '', cheer: cheerSaid = '' }) {
     if (!run || !run.live) return;
     run.live = false;
     const id = run.id, g = GAMES[id], st = state.stage[id];
@@ -387,17 +387,17 @@
     sfx.done();
     if (leveled) setTimeout(() => { sfx.levelUp(); confetti(160); }, 500); else if (bonus) confetti(80);
     const next = GAME_IDS.find(x => !state.done.games.includes(x));
-    const cheer = right === of ? 'Perfect!' : right >= of * 0.8 ? 'Well done!' : 'Nice practice!';
+    const cheer = cheerSaid || (right === of ? 'Perfect!' : right >= of * 0.8 ? 'Well done!' : 'Nice practice!');
     openSheet(`<h2 class="result-title">${g.icon} ${g.name}</h2>
       <div class="result-big">${right} of ${of}<small>${cheer}</small></div>
       <div class="result-grid">
-        <div><b>${g.unit(value)}</b><span>your pace${isBest && oldBest !== undefined ? ' · new best!' : ''}${extra.map(([k, v]) => ` · ${v} ${k}`).join('')}</span></div>
+        <div><b>${g.unit(value)}</b><span>${g.paceLabel || 'your pace'}${isBest && oldBest !== undefined ? ' · new best!' : ''}${extra.map(x => ` · ${x}`).join('')}</span></div>
         <div><b>🪶 +${fmtN(run.earned)}</b><span>feathers</span></div>
         <div><b>${run.bestCombo}</b><span>most right in a row</span></div>
         <div><b>Stage ${st}</b><span>of ${g.stages}</span></div>
-      </div>
+      </div>${chart}
       ${leveled ? `<div class="result-note up">🎉 <b>Level up!</b> Your owl is now <b>${titleOf(L)}</b> (level ${L}).</div>` : ''}
-      ${bonus}${note}${tip ? `<div class="result-note">👀 ${tip}</div>` : ''}
+      ${bonus}${note}${tip ? `<div class="result-note">${tip}</div>` : ''}
       <div class="row">
         <button id="rAgain">Play again</button>
         ${next ? `<button id="rNext" class="primary">Next: ${GAMES[next].name}</button>` : '<button id="rHome" class="primary">To the tree</button>'}
@@ -542,11 +542,33 @@
     return { worse, other: worse === 'left' ? 'right' : 'left', hi: Math.round(hi * 100), lo: Math.round(lo * 100) };
   }
   const sideNote = sm => `You miss the mouse on the <b>${sm.worse}</b> side more often than on the ${sm.other} (about ${sm.hi} in 100 times, against ${sm.lo} in 100). That can just be a habit of where you look, but if it keeps showing up, it's worth mentioning to an eye doctor: a check of your side vision is quick and easy.`;
+  // The round as bars, one per flash: the taller the bar, the longer the flash. Green
+  // bars were both right (the next flash got shorter), orange ones a miss (it got longer).
+  // A dashed bar at the end is the flash she starts with next time.
+  function eyesChart(tries, nextMs) {
+    if (tries.length < 2) return '';
+    const W = 320, top = 24, base = 116, n = tries.length, slot = (W - 16) / (n + 1), bw = Math.min(24, slot * 0.72);
+    const hi = Math.max(nextMs, ...tries.map(t => t.ms)), h = ms => Math.max(3, ms / hi * (base - top));
+    const lo = tries.reduce((a, t, i) => (t.ms < tries[a].ms ? i : a), 0), label = new Set([0, ...(lo < n - 1 ? [lo] : [])]); // the next bar has its own
+    const bars = tries.map((t, i) => {
+      const x = 8 + i * slot + (slot - bw) / 2, y = base - h(t.ms);
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${(base - y).toFixed(1)}" rx="4" fill="${t.ok ? '#22c55e' : '#f59e0b'}"/>` +
+        (label.has(i) ? `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="#374151">${secs(t.ms / 1000)}</text>` : '');
+    }).join('');
+    const tx = i => (8 + i * slot + slot / 2).toFixed(1), nx = 8 + n * slot + (slot - bw) / 2, ny = base - h(nextMs);
+    const next = `<rect x="${(nx + 1).toFixed(1)}" y="${(ny + 1).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(base - ny - 1).toFixed(1)}" rx="4" fill="#fff" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3"/>` +
+      `<text x="${tx(n)}" y="${(ny - 6).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="#374151">${secs(nextMs / 1000)}</text>`;
+    return `<div class="eyes-chart"><svg viewBox="0 0 ${W} 138" role="img" aria-label="How long each flash lasted this round">
+      <line x1="6" y1="${base}" x2="${W - 6}" y2="${base}" stroke="#cbd5e1" stroke-width="2"/>${bars}${next}
+      <text x="${tx(0)}" y="134" text-anchor="middle" font-size="12" fill="#6b7280">1st</text><text x="${tx(n - 1)}" y="134" text-anchor="middle" font-size="12" fill="#6b7280">${n}th</text><text x="${tx(n)}" y="134" text-anchor="middle" font-size="12" font-weight="800" fill="#374151">next</text></svg>
+      <p><span class="dot" style="background:#22c55e"></span>both right <span class="dot" style="background:#f59e0b"></span>a miss <span class="dot next"></span>next time</p>
+      <p>Each bar is one flash, in seconds: the shorter the bar, the quicker the flash. A right answer makes the next flash shorter, and a miss makes it longer.</p></div>`;
+  }
   IMPL.eyes = run => {
     const st = clamp(state.stage.eyes, 1, 7), cfg = EYES_STAGES[st];
     run.n = 10;
     let ms = clamp(state.eyesMs || 400, 17, 1000), both = 0, streak = 0;
-    const msStart = ms;
+    const tries = []; // each flash and whether both answers were right, for the chart
     stage.innerHTML = `<div class="eyes-q" id="eq">Ready?</div><div class="eyes-wrap"><div class="eyes-box" id="box"></div><div class="choice-row hidden" id="owlPick">
       <button class="choice" data-o="brown">${owlSvg('brown')}Brown owl</button><button class="choice" data-o="snowy">${owlSvg('snowy')}Snowy owl</button></div>
       <div class="eyes-start" id="eyesStart"><p>An owl and a mouse will flash for a moment. Remember <b>which owl</b> was in the middle and <b>where the mouse</b> was.</p><button class="big-go" id="eyesGo">Start</button></div></div>`;
@@ -560,8 +582,8 @@
         state.eyesMs = up ? Math.max(ms * 2.5, 200) : down ? 300 : ms; // a new stage starts with a longer flash
         // a side she keeps missing: said after a round at most once a week (always on Your pace)
         const sm = sideMisses(), weekAgo = Date.now() - 7 * 864e5;
-        const sideTip = sm && !(state.eyesSideTold > weekAgo) ? (state.eyesSideTold = Date.now(), sideNote(sm)) : '';
-        return finish({ value: ms, right: both, of: run.n, stageUp: up, stageDown: down, extra: [['to start', flashWords(msStart)]], tip: sideTip });
+        const sideTip = sm && !(state.eyesSideTold > weekAgo) ? (state.eyesSideTold = Date.now(), `👀 ${sideNote(sm)}`) : '';
+        return finish({ value: ms, right: both, of: run.n, stageUp: up, stageDown: down, tip: sideTip, chart: eyesChart(tries, state.eyesMs) });
       }
       setProgress();
       target = Math.random() < 0.5 ? 'brown' : 'snowy';
@@ -620,6 +642,7 @@
       phase = 'shown';
       const i = Number(sp.dataset.i), gotMouse = i === mouseAt, [mx, my] = spots[mouseAt];
       noteSide(mx, gotMouse);
+      tries.push({ ms, ok: gotOwl && gotMouse });
       // show where it was
       box.querySelector('svg').insertAdjacentHTML('beforeend', `<circle cx="${mx}" cy="${my}" r="9" fill="none" stroke="${gotMouse ? '#22c55e' : '#fbbf24'}" stroke-width="2.5"/><g transform="translate(${mx} ${my}) scale(.55)">${MOUSE}</g>`);
       if (gotOwl && gotMouse) {
@@ -733,15 +756,21 @@
     const cols = np >= 10 ? 5 : 4;
     stage.innerHTML = `<div class="hint-line" id="hint" style="color:var(--muted)">${words ? 'Match each picture with its word.' : 'Find the matching pictures.'}</div>
       <div class="pairs" id="grid" style="--cols:${cols}">${cards.map((c, i) => `<button class="card" data-i="${i}" aria-label="Card"><span class="in"><span class="face back"><img src="../owl.svg" alt=""></span><span class="face front${c.word ? ' word' : ''}">${c.html}</span></span></button>`).join('')}</div>`;
-    let first = null, lock = false, turns = 0;
+    // A slip: the first card of a turn has a partner she has already seen, and the second
+    // card isn't it. Guessing at cards she hasn't seen yet is never a slip.
+    let first = null, lock = false, turns = 0, slips = 0;
+    const seen = new Set(), partner = i => cards.findIndex((c, j) => j !== i && c.k === cards[i].k);
     const turn = (el, up) => { el.classList.toggle('up', up); el.classList.remove('turn'); void el.offsetWidth; el.classList.add('turn'); };
     $('#grid').addEventListener('click', e => {
       const b = e.target.closest('.card');
       if (!b || lock || !run.live || b.classList.contains('up') || b.classList.contains('matched')) return;
       sfx.flip(); turn(b, true);
-      const c = cards[Number(b.dataset.i)];
-      if (!first) { first = { b, c }; return; }
+      const ci = Number(b.dataset.i), c = cards[ci];
+      if (!first) { first = { b, c, i: ci }; return; }
       turns++;
+      const p = partner(first.i);
+      if (seen.has(p) && ci !== p) slips++;
+      seen.add(first.i); seen.add(ci);
       if (first.c.k === c.k) {
         const a = first.b; first = null;
         setTimeout(() => {
@@ -749,7 +778,9 @@
           run.right++; run.i++; reward(b, 10); setProgress();
           if (run.i >= run.n) {
             const secs = (performance.now() - run.t0) / 1000;
-            setTimeout(() => finish({ value: secs, right: run.n, of: run.n, stageUp: turns <= np * 1.7 && secs <= np * 7, stageDown: turns > np * 2.8, extra: [['turns', turns]] }), 600);
+            const memo = slips ? `🧠 ${slips === 1 ? 'Once' : `${slips} times`} you had already seen the match but picked another card.` : '🧠 Every time you had already seen the match, you found it.';
+            setTimeout(() => finish({ value: secs, right: run.n, of: run.n, stageUp: slips <= Math.floor(np / 5) && secs <= np * 7, stageDown: slips > np * 0.6, extra: [`${turns} turns`],
+              cheer: !slips ? 'Perfect memory!' : slips <= np / 5 ? 'Well done!' : 'Nice practice!', tip: memo }), 600);
           }
         }, 250);
       } else {
