@@ -383,6 +383,14 @@
     if (!p.cards.length) return rankOf(c) === 13;
     return fitsOn(c, top(p.cards));
   }
+  // A lone king dropped on a pile that starts with a queen it takes (the queen is the
+  // pile's bottom card, face up) slides in under the queen: the same as moving the
+  // queen's run onto the king and the king back into the queen's spot, in one move.
+  function kingUnder(run, to) {
+    if (to.t !== 'tab' || run.length !== 1 || rankOf(run[0]) !== 13) return false;
+    const p = G.tab[to.i];
+    return p.cards.length > 0 && p.down === 0 && rankOf(p.cards[0]) === 12 && fitsOn(p.cards[0], run[0]);
+  }
   function foundSlotFor(c) {
     for (let i = 0; i < 4; i++) if (G.found[i].length && suitOf(G.found[i][0]) === suitOf(c)) return i;
     if (rankOf(c) !== 1) return -1;
@@ -405,13 +413,16 @@
   // move the run starting at loc onto `to`; returns false if it can't go there
   function move(loc, to, quiet) {
     const run = runAt(loc);
-    if (!run.length || !legal(run, to)) return false;
+    if (!run.length) return false;
     if (loc.t === to.t && loc.i === to.i) return false;
+    const under = !legal(run, to) && kingUnder(run, to);
+    if (!under && !legal(run, to)) return false;
     snapshot();
     if (loc.t === 'waste') { G.waste.pop(); G.fan = Math.max(0, G.fan - 1); }
     else if (loc.t === 'found') G.found[loc.i].pop();
     else G.tab[loc.i].cards.splice(loc.k);
     if (to.t === 'found') G.found[to.i].push(run[0]);
+    else if (under) G.tab[to.i].cards.unshift(run[0]);
     else G.tab[to.i].cards.push(...run);
     // standard scoring
     if (loc.t === 'waste') addScore(to.t === 'found' ? 10 : 5);
@@ -600,7 +611,7 @@
     for (const cd of cands) {
       if (cd.a <= 0) break;
       if (d.loc.t === cd.to.t && d.loc.i === cd.to.i) continue;
-      if (legal(d.run, cd.to)) return cd.to;
+      if (legal(d.run, cd.to) || kingUnder(d.run, cd.to)) return cd.to;
     }
     return null;
   }
