@@ -13,6 +13,9 @@ https://owldefensegame.com https://www.owldefensegame.com {
 	# ?v=N on the scripts reaches phones on the next reload.
 	@pages path */ *.html
 	header @pages Cache-Control "no-cache"
+	# the checkout's git files stay private
+	@git path /.git /.git/* /.gitignore
+	respond @git 404
 	redir /defense /defense/ 308
 	redir /click /click/ 308
 	@games path /click/* /defense/*
@@ -38,6 +41,9 @@ https://playowlgames.com https://www.playowlgames.com {
 	# ?v=N on the scripts reaches phones on the next reload.
 	@pages path */ *.html
 	header @pages Cache-Control "no-cache"
+	# the checkout's git files stay private
+	@git path /.git /.git/* /.gitignore
+	respond @git 404
 	redir /defense /defense/ 308
 	handle {
 		root * /playowlgames
