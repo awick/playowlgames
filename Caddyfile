@@ -15,7 +15,9 @@ https://owldefensegame.com https://www.owldefensegame.com {
 	header @pages Cache-Control "no-cache"
 	# the checkout's git files stay private
 	@git path /.git /.git/* /.gitignore
-	respond @git 404
+	handle @git {
+		respond 404
+	}
 	redir /defense /defense/ 308
 	redir /click /click/ 308
 	@games path /click/* /defense/*
@@ -43,7 +45,9 @@ https://playowlgames.com https://www.playowlgames.com {
 	header @pages Cache-Control "no-cache"
 	# the checkout's git files stay private
 	@git path /.git /.git/* /.gitignore
-	respond @git 404
+	handle @git {
+		respond 404
+	}
 	redir /defense /defense/ 308
 	handle {
 		root * /playowlgames
