@@ -1,3 +1,6 @@
 .DS_Store
 *.swp
 *~
+# secrets, if the games ever need any; the Caddyfile won't serve dotfiles either
+.env
+.env.*

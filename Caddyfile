@@ -13,9 +13,15 @@ https://owldefensegame.com https://www.owldefensegame.com {
 	# ?v=N on the scripts reaches phones on the next reload.
 	@pages path */ *.html
 	header @pages Cache-Control "no-cache"
-	# the checkout's git files stay private
-	@git path /.git /.git/* /.gitignore
-	handle @git {
+	# dotfiles (.git, .env, .gitignore, .DS_Store) and this file stay private; the rest
+	# of the repo (README, LICENSE, tools) is public on GitHub anyway. Caddy hides the
+	# Caddyfile it loaded by itself, but say so here too. A handle, because handle
+	# blocks run before a bare respond would.
+	@private {
+		path /.* */.* /Caddyfile
+		not path /.well-known/*
+	}
+	handle @private {
 		respond 404
 	}
 	redir /defense /defense/ 308
@@ -43,9 +49,15 @@ https://playowlgames.com https://www.playowlgames.com {
 	# ?v=N on the scripts reaches phones on the next reload.
 	@pages path */ *.html
 	header @pages Cache-Control "no-cache"
-	# the checkout's git files stay private
-	@git path /.git /.git/* /.gitignore
-	handle @git {
+	# dotfiles (.git, .env, .gitignore, .DS_Store) and this file stay private; the rest
+	# of the repo (README, LICENSE, tools) is public on GitHub anyway. Caddy hides the
+	# Caddyfile it loaded by itself, but say so here too. A handle, because handle
+	# blocks run before a bare respond would.
+	@private {
+		path /.* */.* /Caddyfile
+		not path /.well-known/*
+	}
+	handle @private {
 		respond 404
 	}
 	redir /defense /defense/ 308
