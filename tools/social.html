@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- The home page's link preview (../social.png): every game as a taped-up polaroid.
+     Each photo is a crop of that game's own social.png. Capture at 1200x630 with headless
+     Chrome, served from the site root so the paths work, e.g.
+     chrome --headless --screenshot=social.png --window-size=1200,630 http://localhost:18082/tools/social.html -->
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@600&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    position: relative; color: #e7e3ee;
+    background: radial-gradient(rgba(255,255,255,0.045) 1px, transparent 1.4px) 0 0 / 22px 22px, #121016;
+  }
+  .head { position: absolute; left: 50px; top: 44px; display: flex; align-items: center; gap: 14px; }
+  .head img { width: 46px; height: 46px; }
+  .head h1 { margin: 0; font: 600 36px/1 "IBM Plex Mono", monospace; letter-spacing: -0.5px; }
+  .head .cursor { display: inline-block; width: 0.55em; height: 1.05em; margin-left: 4px; vertical-align: -5px; background: #b69cf2; }
+  .lead { position: absolute; left: 50px; top: 108px; margin: 0; font: 600 40px/1.2 "IBM Plex Sans", sans-serif; letter-spacing: -0.6px; }
+  .pol {
+    position: absolute; width: 170px; padding: 8px 8px 0; background: #fff;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.3), 3px 8px 18px rgba(0,0,0,0.55);
+  }
+  .pol::before { content: ""; position: absolute; top: -10px; left: 50%; width: 74px; height: 20px; margin-left: -37px; background: rgba(250, 226, 120, 0.72); transform: rotate(var(--tape, 2deg)); }
+  .pol .photo { width: 154px; height: 104px; background-color: #222; background-repeat: no-repeat; }
+  .pol .cap { height: 40px; padding: 2px 4px 0; font: 700 25px/38px "Caveat", cursive; color: #6b3fa0; white-space: nowrap; }
+  .foot { position: absolute; left: 50px; right: 50px; top: 578px; display: flex; justify-content: space-between; font: 400 21px/1 "IBM Plex Mono", monospace; color: #9b93ab; }
+  .foot .arrow { color: #b69cf2; }
+  .foot .url { color: #b69cf2; font-weight: 600; }
+</style></head>
+<body>
+<div class="head"><img src="../owl.svg" alt=""><h1>owl_games<span class="cursor"></span></h1></div>
+<p class="lead">Twelve browser games about owls.</p>
+<div id="pols"></div>
+<div class="foot"><span><span class="arrow">→</span> no install <span class="arrow">→</span> no account <span class="arrow">→</span> no ads</span><span class="url">playowlgames.com</span></div>
+<script>
+  // [folder, name, crop of its social.png: x, y, width (the height follows the photo's shape)]
+  const GAMES = [
+    ['click', 'Owl Clicker', 40, 50, 800],
+    ['woods', 'Whisker Woods', 70, 96, 700],
+    ['solitaire', 'Owl Solitaire', 32, 46, 812],
+    ['defense', 'Owl Defense', 40, 50, 800],
+    ['parade', 'Owlet Parade', 40, 50, 800],
+    ['swoop', 'Moonlight Swoop', 40, 50, 800],
+    ['hoot', 'Hootenanny', 40, 50, 800],
+    ['watch', 'Night Watch', 46, 92, 400],
+    ['haywire', 'Haywire', 42, 84, 370],
+    ['perch', 'Perch', 40, 50, 800],
+    ['talkie', 'Talkie', 30, 45, 815],
+    ['wise', 'Wise Owl', 110, 118, 580],
+  ];
+  const PW = 154, PH = 104;
+  // two rows of six, the second shifted half a photo; each a little crooked
+  const TILT = [-2.4, 1.8, -1.2, 2.2, -1.8, 1.4, 2, -1.6, 1.2, -2.2, 1.7, -1.4];
+  const TAPE = [3, -4, 2, 5, -3, 4, -2, 3, -5, 2, 4, -3];
+  const html = GAMES.map(([dir, name, x, y, w], i) => {
+    const row = i < 6 ? 0 : 1, col = row ? i - 6 : i;
+    const left = row ? 104 + col * 178 : 16 + col * 178;
+    const top = row ? 386 + (col % 2 ? -6 : 8) : 196 + (col % 2 ? 10 : -4);
+    const k = PW / w;   // scale the source so the crop fills the photo
+    return `<div class="pol" style="left:${left}px;top:${top}px;transform:rotate(${TILT[i]}deg);--tape:${TAPE[i]}deg">
+      <div class="photo" style="background-image:url(../${dir}/social.png);background-size:${(1200 * k).toFixed(1)}px auto;background-position:${(-x * k).toFixed(1)}px ${(-y * k).toFixed(1)}px"></div>
+      <div class="cap">${name}</div></div>`;
+  }).join('');
+  document.getElementById('pols').innerHTML = html;
+</script>
+</body></html>

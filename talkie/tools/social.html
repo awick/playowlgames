@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- The share image: capture at 1200x630 with headless Chrome (see the README). -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; background: #120f24; overflow: hidden; font-family: Nunito, sans-serif; }
+  .shot { position: absolute; left: 30px; top: 40px; width: 780px; height: 550px; border-radius: 16px; overflow: hidden; border: 1.5px solid #2e2856; }
+  iframe { width: 780px; height: 550px; border: 0; display: block; }
+  .side { position: absolute; left: 850px; top: 0; width: 330px; height: 630px; }
+  .bubble { position: absolute; left: 0; top: 92px; width: 120px; height: 70px; }
+  h1 { position: absolute; left: 0; top: 180px; margin: 0; color: #fbbf24; font-size: 88px; line-height: 1; font-weight: 900; letter-spacing: -1.5px; }
+  p { position: absolute; left: 0; top: 296px; margin: 0; color: #d8d1f2; font-size: 27px; line-height: 1.32; font-weight: 800; }
+  p.sub { top: 436px; color: #a9a2c8; font-size: 21px; font-weight: 700; }
+  .url { position: absolute; left: 0; top: 548px; color: #b69cf2; font-size: 22px; font-weight: 800; }
+</style></head>
+<body>
+<div class="shot"><iframe id="f" src="../"></iframe></div>
+<div class="side">
+  <svg class="bubble" viewBox="0 0 120 70"><path d="M14 4 h92 a10 10 0 0 1 10 10 v30 a10 10 0 0 1 -10 10 h-56 l-20 14 l4 -14 h-20 a10 10 0 0 1 -10 -10 v-30 a10 10 0 0 1 10 -10 z" fill="#fff8ea"/><circle cx="38" cy="29" r="6" fill="#2a2236"/><circle cx="60" cy="29" r="6" fill="#2a2236"/><circle cx="82" cy="29" r="6" fill="#2a2236"/></svg>
+  <h1>Talkie</h1>
+  <p>An owl has a story<br>for you. It's a<br>long one.</p>
+  <p class="sub">A game that is all cutscene.<br>Don't interrupt.</p>
+  <div class="url">playowlgames.com/talkie</div>
+</div>
+<script>
+  const f = document.getElementById('f');
+  f.addEventListener('load', () => {
+    const w = f.contentWindow, d = f.contentDocument;
+    const t = w.talkie;
+    try { w.localStorage.removeItem('talkie.v1'); } catch (e) { /* blocked */ }
+    t.startStory(0);
+    // play up to the barn question with every nod made, then hold the ring
+    let g = 0;
+    while (g++ < 4000 && !(t.R.mode === 'nod' && t.R.cur >= 9)) { if (t.R.mode === 'nod') t.tap(); else t.run(0.05); }
+    t.R.t = 1e9;
+    setTimeout(() => {
+      d.getAnimations().forEach(a => {
+        if (a.animationName === 'ring') a.currentTime = 1100;
+        else if (a.animationName !== 'blink' && a.animationName !== 'bob') a.finish();
+      });
+      d.getAnimations().forEach(a => a.pause());
+      document.title = 'ready';
+    }, 600);
+  });
+</script>
+</body></html>

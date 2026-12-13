@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T9S4JZBQ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Talkie">
+<title>Talkie</title>
+<meta name="description" content="An owl has a story for you. It's a long one. Sit through it without interrupting, nod when you're asked, wait out the naps, and pass the pop quiz at the end. A game that is all cutscene.">
+<link rel="canonical" href="https://playowlgames.com/talkie/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Owl Games">
+<meta property="og:title" content="Talkie: an owl has a story for you. It's a long one.">
+<meta property="og:description" content="A game that is all cutscene. Don't interrupt, nod when you're asked, wait out the naps, and pass the pop quiz.">
+<meta property="og:url" content="https://playowlgames.com/talkie/">
+<meta property="og:image" content="https://playowlgames.com/talkie/social.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Talkie: Grandpa Hoot on a branch at night, mid-story, with a speech box and a skip button">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://playowlgames.com/talkie/social.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="talkie.css?v=10">
+</head>
+<body>
+<div id="app">
+
+  <!-- the list of stories -->
+  <section id="list" class="screen">
+    <header class="top">
+      <a class="home" href="../" aria-label="All owl games"><img src="../owl.svg" alt=""><span>owl_games</span></a>
+      <span class="grow"></span>
+      <span class="chip" title="Stars"><b id="starTotal">0</b> ★</span>
+      <button class="icon mute" aria-label="Mute sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+      </button>
+    </header>
+    <div class="scroll">
+      <div class="hero">
+        <svg id="heroOwl" viewBox="0 0 200 222" aria-hidden="true"></svg>
+        <div>
+          <h1>Talkie</h1>
+          <p class="tag">An owl has a story for you.<br>It's a long one.</p>
+        </div>
+      </div>
+      <div id="chapters"></div>
+      <div class="how">
+        <h2>How to play</h2>
+        <ul>
+          <li><b>Listen.</b> Every second the owl talks earns points, times your multiplier (up to ×5).</li>
+          <li><b>Don't interrupt.</b> Tapping while the owl is talking resets your multiplier, and it starts the line over.</li>
+          <li><b>Nod when asked.</b> When the ring appears, tap. Nods raise your multiplier; missing one lowers it.</li>
+          <li><b>Mind the pauses.</b> A dramatic pause has no ring. Wait.</li>
+          <li><b>It isn't over.</b> Now and then the music swells, the bars close in and it says The End. It probably isn't. Tapping then is interrupting; sitting tight pays a bonus.</li>
+          <li><b>Busy hands.</b> Sometimes the owl hands you a bow or a puzzle and keeps talking while you play. Tap to shoot when the aim is on the gold; slide or swap pieces to solve. It won't stop for you, and the quiz will ask what it said. Every story ends with a few arrows after the quiz.</li>
+          <li><b>Let it nap.</b> If the owl dozes off, wait quietly for a patience bonus. Wake it and it starts that part over.</li>
+          <li><b>Hear it all.</b> Asking about a tangent makes the story longer: more points, and more quiz questions.</li>
+          <li><b>The pop quiz</b> at the end pays for every detail you remember.</li>
+          <li>There is a Skip button. It works. You get no stars.</li>
+        </ul>
+        <p class="keys">Keys: Space or Enter taps, 1 and 2 pick an answer.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- a story -->
+  <section id="story" class="screen hidden">
+    <div class="bar barTop">
+      <button id="btnBack" class="icon" aria-label="Back to the stories"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="score"><b id="score">0</b><span id="mult" class="mult">×1</span></div>
+      <span class="grow"></span>
+      <button class="icon mute" aria-label="Mute sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+      </button>
+      <button id="btnSkip" class="skip">Skip <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6-7 6zM13 6l7 6-7 6z"/></svg></button>
+    </div>
+    <div id="scene">
+      <svg id="sky" viewBox="40 40 320 420" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg>
+      <div class="lb lbTop"></div><div class="lb lbBot"></div>
+      <div class="theend" aria-hidden="true">The End</div>
+      <div id="playpanel" class="playpanel hidden"></div>
+      <div id="floats"></div>
+      <button id="nod" class="nod hidden" tabindex="-1">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="44"/><circle class="ring" cx="50" cy="50" r="44" pathLength="100"/></svg>
+        <span>Mm-hmm!</span>
+      </button>
+      <div id="results" class="results hidden"></div>
+    </div>
+    <div class="bar barBottom">
+      <div id="box" class="box">
+        <div id="who" class="who"></div>
+        <div id="line" class="line" aria-live="polite"></div>
+        <div id="opts" class="opts hidden"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="stories.js?v=6"></script>
+<script src="talkie.js?v=14"></script>
+<script src="../defense/js/inapp.js?v=1"></script>
+</body>
+</html>

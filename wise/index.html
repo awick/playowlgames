@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T9S4JZBQ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta name="theme-color" content="#1e1b4b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wise Owl">
+<title>Wise Owl</title>
+<meta name="description" content="A few minutes of brain games a day with a wise old owl: quick sums, owl-eyed speed spotting, crossword-style clues and a memory match. Earn feathers, level up your owl, decorate its tree and watch your pace improve.">
+<link rel="canonical" href="https://playowlgames.com/wise/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Owl Games">
+<meta property="og:title" content="Wise Owl: a few minutes of brain games a day">
+<meta property="og:description" content="Quick sums, owl-eyed speed spotting, crossword-style clues and a memory match. Earn feathers, level up your owl and watch your pace improve.">
+<meta property="og:url" content="https://playowlgames.com/wise/">
+<meta property="og:image" content="https://playowlgames.com/wise/social.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wise Owl: an owl in a decorated tree at dusk beside four colorful brain games">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://playowlgames.com/wise/social.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="wise.css?v=10">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <a class="home" id="titleLink" href="./" title="Reload"><img src="icon.svg" alt=""><span>Wise Owl</span></a>
+    <div class="chips">
+      <span class="chip feathers" title="Feathers"><i>🪶</i><b id="featherCount">0</b></span>
+      <span class="chip streak" title="Days in a row"><i>🔥</i><b id="streakCount">0</b></span>
+    </div>
+    <button id="btnMute" class="icon" aria-label="Mute sound">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
+  </header>
+
+  <!-- home: the owl's tree, its level, and today's four games -->
+  <main id="home" class="screen">
+    <section class="hero">
+      <div id="scene" class="scene" aria-label="Your owl in its tree"></div>
+      <div class="level-card">
+        <div class="level-line"><span id="levelName">Owlet</span><span class="muted">Level <b id="levelNum">1</b></span></div>
+        <div class="xp"><div id="xpFill"></div></div>
+        <div class="muted small" id="xpText"></div>
+      </div>
+    </section>
+    <h2 class="today-title">Today's practice <span id="todayCount" class="muted"></span></h2>
+    <div id="doneBanner" class="done-banner hidden" role="status"></div>
+    <div id="gameCards" class="game-cards"></div>
+    <div class="home-buttons">
+      <button id="btnShop" class="big-btn shop">🌳 Decorate the tree</button>
+      <button id="btnPace" class="big-btn pace">📈 Your pace</button>
+      <button id="btnAbout" class="big-btn about">💡 Why these games?</button>
+      <button id="btnMove" class="big-btn move">💾 Move your owl to another device</button>
+    </div>
+    <p class="more-games"><a href="../">More owl games →</a></p>
+  </main>
+
+  <!-- a game in progress -->
+  <main id="play" class="screen hidden">
+    <div class="play-top">
+      <button id="btnQuit" class="quit" aria-label="Stop and go back">✕</button>
+      <div class="progress"><div id="progFill"></div></div>
+      <span id="progText" class="prog-text"></span>
+    </div>
+    <div class="play-status">
+      <span id="combo" class="combo"></span>
+      <span id="playFeathers" class="play-feathers"></span>
+    </div>
+    <div id="stage" class="stage"></div>
+  </main>
+</div>
+
+<!-- a sheet over everything: results, shop, pace, about -->
+<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-card">
+    <button id="sheetX" class="sheet-x" aria-label="Close">✕</button>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script src="words.js?v=1"></script>
+<script src="wise.js?v=10"></script>
+<script src="../defense/js/inapp.js?v=1"></script>
+</body>
+</html>

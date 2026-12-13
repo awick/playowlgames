@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T9S4JZBQ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta name="theme-color" content="#121016">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Night Watch">
+<title>Night Watch</title>
+<meta name="description" content="An owl keeps watch over the barn at night. Hoot down waves of moths, beetles and bats as they swoop in, dive at her and march down the sky.">
+<link rel="canonical" href="https://playowlgames.com/watch/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Owl Games">
+<meta property="og:title" content="Night Watch: hoot down the moths">
+<meta property="og:description" content="An owl keeps watch over the barn at night. Hoot down waves of moths, beetles and bats as they swoop in, dive at her and march down the sky.">
+<meta property="og:url" content="https://playowlgames.com/watch/">
+<meta property="og:image" content="https://playowlgames.com/watch/social.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Night Watch: an owl on a barn roof hooting at a formation of moths, beetles and bats">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://playowlgames.com/watch/social.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="watch.css?v=1">
+</head>
+<body>
+<div id="app">
+  <header class="top mono">
+    <a class="home" href="../" aria-label="All owl games"><img src="../owl.svg" alt=""><span>owl_games</span></a>
+    <div class="stats">
+      <span>wave <b id="wave">1</b></span>
+      <span><b id="score">0</b> score</span>
+      <span class="best"><b id="best">0</b> best</span>
+    </div>
+    <button id="btnMute" class="icon" aria-label="Mute sound">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
+    <button id="btnPause" class="icon" aria-label="Pause">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+    </button>
+  </header>
+
+  <main id="stage">
+    <canvas id="sky" aria-label="The sky over the barn at night. Drag to move the owl; she hoots while you hold."></canvas>
+    <div id="overlay" class="overlay">
+      <div class="card">
+        <h1 id="ovTitle">Night Watch</h1>
+        <p id="ovText">The owl keeps watch from the barn roof. Moths, beetles and bats swoop in, line up across the sky and march down it, and some peel off to dive at her. Hoot them down before they reach the barn. Hide behind the hay bales, catch the firefly jars the golden moth drops, and when the screech meter is full, screech to stun the whole sky.</p>
+        <p id="ovScore" class="mono score-line hidden"></p>
+        <div class="row"><button id="btnGo" class="play">Fly</button></div>
+        <p class="keys mono"><span class="mouse-only">← → or drag to move · Space or hold to hoot · X to screech · P to pause</span><span class="touch-only">Drag to move · she hoots while you hold · tap the ring to screech</span></p>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../defense/js/data.js?v=41"></script>
+<script src="../defense/js/render.js?v=41"></script>
+<script src="watch.js?v=3"></script>
+<script src="../defense/js/inapp.js?v=1"></script>
+</body>
+</html>

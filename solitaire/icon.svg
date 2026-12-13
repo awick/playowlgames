@@ -1,0 +1,49 @@
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="felt" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#1f6b48"/><stop offset="1" stop-color="#0f3d2a"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#felt)"/>
+  <!-- an owl card back, tipped left -->
+  <g transform="translate(96 120) rotate(-14) scale(2.1)">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3a78"/><stop offset="1" stop-color="#1c2552"/></linearGradient>
+    <pattern id="bp" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#4a5aa8"/><circle cx="10" cy="10" r=".8" fill="#4a5aa8"/></pattern>
+  </defs>
+  <rect width="100" height="140" rx="9" fill="url(#bg)"/>
+  <rect x="6" y="6" width="88" height="128" rx="5" fill="url(#bp)" stroke="#d6b25e" stroke-width="2"/>
+  <circle cx="72" cy="30" r="9" fill="#fef3c7" opacity=".9"/>
+  <g transform="translate(22 42) scale(.875)">
+    <path d="M14 24 L11 7 L25 15 Q32 12 39 15 L53 7 L50 24 Q57 36 51 49 Q44 60 32 60 Q20 60 13 49 Q7 36 14 24Z" fill="#c9915e"/>
+    <ellipse cx="32" cy="48" rx="11" ry="9" fill="#f1dcc0" opacity=".6"/>
+    <circle cx="22.5" cy="30" r="9.5" fill="#f8efe2"/><circle cx="41.5" cy="30" r="9.5" fill="#f8efe2"/>
+    <circle cx="22.5" cy="30" r="6" fill="#fbbf24"/><circle cx="41.5" cy="30" r="6" fill="#fbbf24"/>
+    <circle cx="22.5" cy="30" r="3.2" fill="#0f172a"/><circle cx="41.5" cy="30" r="3.2" fill="#0f172a"/>
+    <path d="M28.5 37 L35.5 37 L32 43Z" fill="#f97316"/>
+  </g>
+  <path d="M18 108 Q50 100 82 110" stroke="#7a4a24" stroke-width="5" fill="none" stroke-linecap="round"/>
+</g>
+  <!-- the owl king of hearts, tipped right -->
+  <g transform="translate(206 94) rotate(9) scale(2.1)">
+    <rect width="100" height="140" rx="9" fill="#fffdf7"/>
+    <rect width="100" height="140" rx="9" fill="none" stroke="#000" stroke-opacity=".15"/>
+    <text x="8" y="32" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="31" fill="#c8262c">K</text>
+    <g transform="translate(66 8) scale(.27)" fill="#c8262c"><path d="M50 93C22 72 4 56 4 33 4 17 16 6 30 6c9 0 16 5 20 13 4-8 11-13 20-13 14 0 26 11 26 27 0 23-18 39-46 60z"/></g>
+    <g transform="translate(6 38) scale(.88 .98)">
+      <path d="M12 100 Q14 66 50 62 Q86 66 88 100Z" fill="#c8262c"/>
+      <path d="M12 100 Q14 66 50 62 Q86 66 88 100" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="1 7" stroke-linecap="round"/>
+      <g transform="translate(18 14) scale(1.06)">
+        <path d="M14 24 L11 7 L25 15 Q32 12 39 15 L53 7 L50 24 Q57 36 51 49 Q44 60 32 60 Q20 60 13 49 Q7 36 14 24Z" fill="#a87443"/>
+        <ellipse cx="32" cy="48" rx="11" ry="9" fill="#f1dcc0" opacity=".7"/>
+        <circle cx="22.5" cy="30" r="9.5" fill="#f8efe2"/><circle cx="41.5" cy="30" r="9.5" fill="#f8efe2"/>
+        <circle cx="22.5" cy="30.5" r="6" fill="#f59e0b"/><circle cx="41.5" cy="30.5" r="6" fill="#f59e0b"/>
+        <circle cx="22.5" cy="30.5" r="3.2" fill="#0f172a"/><circle cx="41.5" cy="30.5" r="3.2" fill="#0f172a"/>
+        <circle cx="24" cy="29" r="1.1" fill="#fff"/><circle cx="43" cy="29" r="1.1" fill="#fff"/>
+        <path d="M13 22 Q22 18 30 23 M51 22 Q42 18 34 23" stroke="#5b3a1e" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <path d="M28.5 37 L35.5 37 L32 43Z" fill="#f97316"/>
+      </g>
+      <path d="M33 20 L33 4 L41 12 L50 1 L59 12 L67 4 L67 20Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.6" stroke-linejoin="round"/>
+      <circle cx="50" cy="13" r="2.6" fill="#c8262c"/><circle cx="39" cy="15" r="1.8" fill="#fff"/><circle cx="61" cy="15" r="1.8" fill="#fff"/>
+    </g>
+    <g transform="translate(43 118) scale(.14)" fill="#fff"><path d="M50 93C22 72 4 56 4 33 4 17 16 6 30 6c9 0 16 5 20 13 4-8 11-13 20-13 14 0 26 11 26 27 0 23-18 39-46 60z"/></g>
+  </g>
+</svg>

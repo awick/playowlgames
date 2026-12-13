@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T9S4JZBQ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta name="theme-color" content="#070b14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Owl Defense">
+<title>Owl Defense</title>
+<meta name="description" content="A free tower defense game on the farm. Build a maze of towers and hold the field against waves of owls, mice, beetles and badgers. Plays in your browser and on your phone.">
+<link rel="canonical" href="https://owldefensegame.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Owl Defense">
+<meta property="og:title" content="Owl Defense: tower defense on the farm">
+<meta property="og:description" content="A free tower defense game on the farm. Build a maze of towers and hold the field against waves of owls, mice, beetles and badgers. Plays in your browser and on your phone.">
+<meta property="og:url" content="https://owldefensegame.com/">
+<meta property="og:image" content="https://owldefensegame.com/social.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Owl Defense: towers defend a farm field from waves of owls and critters">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://owldefensegame.com/social.png">
+<link rel="icon" href="owl.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=42">
+</head>
+<body>
+<div id="app">
+  <!-- phone / tablet layout: top bar -->
+  <div id="mTop" class="m-top">
+    <div class="m-stat gold"><span>Gold</span><b id="mGold"></b></div>
+    <div class="m-stat"><span>Wave</span><b id="mWave"></b></div>
+    <div class="m-stat m-now"><b id="mNow"></b></div>
+    <div class="m-stat"><span>Lives</span><b id="mLives"></b></div>
+    <div class="m-stat m-score"><span>Score</span><b id="mScore"></b></div>
+    <div class="m-tools">
+      <button id="mSpeed" aria-label="Game speed">1×</button>
+      <button id="mPause" aria-label="Pause"></button>
+      <button id="mSound" aria-label="Mute sound"></button>
+      <button id="mHelp" aria-label="How to play">?</button>
+      <button id="mFull" class="hidden" aria-label="Full screen"></button>
+    </div>
+  </div>
+  <main id="stage">
+    <div id="statusbar" class="statusbar">
+      <div class="sb-item"><span>Wave</span><b id="bWave">0/50</b></div>
+      <div class="sb-item sb-next"><span>Next</span><b id="bNext"></b></div>
+      <div class="sb-sep"></div>
+      <div class="sb-item"><span>Lives</span><b id="bLives"></b></div>
+      <div class="sb-item gold"><span>Gold</span><b id="bGold"></b></div>
+      <div class="sb-item sb-score"><span>Score</span><b id="bScore"></b></div>
+      <div class="sb-item sb-speed"><span>Speed</span><b id="bMode">1×</b></div>
+      <div class="sb-sel" id="bSel"></div>
+    </div>
+    <div id="board-wrap">
+      <canvas id="board" aria-label="Game board"></canvas>
+      <div id="ringPop" class="pop ring-pop hidden"></div>
+      <div id="towerPop" class="pop tower-pop hidden"></div>
+      <div id="overlay" class="overlay hidden"></div>
+    </div>
+    <div id="hint" class="hint"></div>
+  </main>
+
+  <aside id="side">
+    <header class="brand">
+      <h1><img class="logo" src="owl.svg" alt="">Owl Defense</h1>
+      <span id="mapLabel" class="muted"></span>
+    </header>
+
+    <section class="stats">
+      <div class="stat"><span>Wave</span><b id="sWave">0/50</b></div>
+      <div class="stat"><span>Lives</span><b id="sLives">20</b></div>
+      <div class="stat gold"><span>Gold</span><b id="sGold">50</b></div>
+      <div class="stat"><span>Score</span><b id="sScore">0</b></div>
+    </section>
+
+    <section class="wave">
+      <div id="waveInfo" class="wave-info"></div>
+      <button id="btnWave" class="primary wide"></button>
+      <div id="upcoming" class="upcoming"></div>
+    </section>
+
+    <section class="towers">
+      <h2>Towers</h2>
+      <div id="palette" class="palette"></div>
+    </section>
+
+    <section id="info" class="info"></section>
+
+    <section class="controls">
+      <button id="btnPause">Pause <kbd>P</kbd></button>
+      <button id="btnSpeed">Speed 1× <kbd>F</kbd></button>
+      <button id="btnPath">Path: on</button>
+      <button id="btnMenu">Menu</button>
+      <button id="btnSound">Sound: on <kbd>M</kbd></button>
+      <button id="btnHelp">How to play <kbd>H</kbd></button>
+      <button id="btnFull" class="hidden" aria-label="Full screen">Full screen</button>
+    </section>
+  </aside>
+
+  <!-- phone / tablet layout: bottom bar -->
+  <div id="mBottom" class="m-bottom">
+    <button id="mMenu" class="m-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+    <div id="mWaves" class="m-waves" aria-label="Upcoming waves"></div>
+    <button id="mNext" class="primary m-next"></button>
+  </div>
+</div>
+
+<div id="rotate" class="rotate" aria-live="polite">
+  <img src="owl.svg" alt="">
+  <p>Turn your phone sideways to play</p>
+  <span>Owl Defense plays in landscape.</span>
+</div>
+
+<div id="menu" class="modal">
+  <div class="menu-card">
+    <div class="menu-head">
+      <h1><img class="logo" src="owl.svg" alt="">Owl Defense</h1>
+      <a class="other-game" id="gamesLink" href="../"><img src="owl.svg" alt="">More owl games <span aria-hidden="true">→</span></a>
+    </div>
+    <p class="tag">The owls are on the move. Build a maze of towers and hold the field.</p>
+
+    <h3>Field</h3>
+    <div id="mapList" class="map-list"></div>
+
+    <h3>Difficulty</h3>
+    <div id="diffList" class="seg"></div>
+
+    <label class="check">
+      <input type="checkbox" id="optRestricted">
+      <span>Restricted arsenal <em>Fence Slinger, Sprinkler and Searchlight only · score ×1.5</em></span>
+    </label>
+    <label class="check">
+      <input type="checkbox" id="optTips">
+      <span>Explain new enemies <em>pause with a short card the first time each kind turns up</em></span>
+    </label>
+
+    <div class="menu-actions">
+      <button id="btnStart" class="primary big">Start new game</button>
+      <button id="btnResume" class="big hidden">Resume</button>
+      <button id="btnHowto" class="big">How to play</button>
+      <button id="btnFullMenu" class="big hidden">Full screen</button>
+    </div>
+    <p id="homeTip" class="home-tip hidden">For full screen on iPhone: tap Share, then <b>Add to Home Screen</b>, and play from the new icon.</p>
+  </div>
+</div>
+
+<div id="guide" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <div class="menu-card guide-card">
+    <div class="menu-head">
+      <h1 id="guideTitle">How to play</h1>
+      <button id="guideX" class="close-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <ul class="guide-basics">
+        <li>Enemies enter at the teal gates and head for the red gates by the shortest open route.</li>
+        <li>Each tower blocks a 2×2 square. Arrange them into a long, winding maze so enemies spend more time under fire. You can never fully seal the path.</li>
+        <li>Night Owls fly straight over the maze. Every tower can hit them except the Pumpkin Catapult.</li>
+        <li>Waves arrive every 20 seconds once you start. Call the next wave early for bonus gold and score.</li>
+        <li>Selling refunds 75% of what you spent, or 100% before the first wave.</li>
+        <li>Once the waves start, upgrading or selling a tower takes a few seconds, a little longer at each level, and the tower stops firing until it's done. Each sale makes later sales a little slower. Buying is always instant.</li>
+        <li class="mouse-only">Keys: <kbd>1</kbd>–<kbd>6</kbd> towers · <kbd>U</kbd> upgrade · <kbd>S</kbd> sell · <kbd>T</kbd> targeting · <kbd>Space</kbd> next wave · <kbd>P</kbd> pause · <kbd>F</kbd> speed · <kbd>M</kbd> sound · <kbd>H</kbd> this help · <kbd>Esc</kbd> cancel</li>
+      </ul>
+    <h3>Towers</h3>
+    <div id="guideTowers" class="guide-list"></div>
+    <h3>Enemies</h3>
+    <div id="guideEnemies" class="guide-list"></div>
+    <div class="menu-actions"><button id="guideOk" class="primary big">Back to the game</button></div>
+  </div>
+</div>
+<script src="js/data.js?v=42"></script>
+<script src="js/path.js?v=42"></script>
+<script src="js/game.js?v=42"></script>
+<script src="js/render.js?v=42"></script>
+<script src="js/main.js?v=43"></script>
+<script src="js/inapp.js?v=1"></script>
+</body>
+</html>

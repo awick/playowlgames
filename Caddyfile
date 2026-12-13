@@ -1,0 +1,52 @@
+# The two game sites, imported by the server's /etc/caddy/Caddyfile with
+#     import /playowlgames/Caddyfile
+# where /playowlgames is a checkout of this repo. After changing this file, pull on
+# the server and run sudo systemctl reload caddy (a bad config fails the reload and
+# keeps the old one running).
+
+# All the owl games live in /playowlgames (Owl Defense in its defense/ folder).
+# owldefensegame.com serves Owl Defense at / and also at /defense/, and Owl Clicker at
+# /click/ (no redirect, so links and saves keep working; saves are per domain). The
+# other games load Owl Defense's art from /defense/js/, which is why it answers there.
+https://owldefensegame.com https://www.owldefensegame.com {
+	# Pages always check for a newer copy (a quick 304 when unchanged), so a new
+	# ?v=N on the scripts reaches phones on the next reload.
+	@pages path */ *.html
+	header @pages Cache-Control "no-cache"
+	redir /defense /defense/ 308
+	redir /click /click/ 308
+	@games path /click/* /defense/*
+	handle @games {
+		root * /playowlgames
+		file_server
+	}
+	handle {
+		root * /playowlgames/defense
+		file_server
+	}
+	log {
+		output file /var/log/caddy/owldefense.log
+		format transform `{request>remote_ip} - {request>user_id} [{ts}] "{request>method} {request>uri} {request>proto}" {status} {size} "{request>headers>Referer>[0]}" "{request>headers>User-Agent>[0]}"` {
+			time_format "02/Jan/2006:15:04:05 -0700"
+		}
+	}
+}
+
+# Owl Games: the home page and every game, straight from /playowlgames.
+https://playowlgames.com https://www.playowlgames.com {
+	# Pages always check for a newer copy (a quick 304 when unchanged), so a new
+	# ?v=N on the scripts reaches phones on the next reload.
+	@pages path */ *.html
+	header @pages Cache-Control "no-cache"
+	redir /defense /defense/ 308
+	handle {
+		root * /playowlgames
+		file_server
+	}
+	log {
+		output file /var/log/caddy/playowlgames.log
+		format transform `{request>remote_ip} - {request>user_id} [{ts}] "{request>method} {request>uri} {request>proto}" {status} {size} "{request>headers>Referer>[0]}" "{request>headers>User-Agent>[0]}"` {
+			time_format "02/Jan/2006:15:04:05 -0700"
+		}
+	}
+}

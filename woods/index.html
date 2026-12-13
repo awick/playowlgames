@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T9S4JZBQ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta name="theme-color" content="#121016">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Whisker Woods">
+<title>Whisker Woods</title>
+<meta name="description" content="An owl runs, climbs, ducks and swings on vines through the night woods to bring the owlets home from the barn cats. Four levels, three cat bosses, arrow keys or touch.">
+<link rel="canonical" href="https://playowlgames.com/woods/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Owl Games">
+<meta property="og:title" content="Whisker Woods: bring the owlets home from the barn cats">
+<meta property="og:description" content="An owl runs, climbs, ducks and swings on vines through the night woods to bring the owlets home from the barn cats. Four levels, three cat bosses, arrow keys or touch.">
+<meta property="og:url" content="https://playowlgames.com/woods/">
+<meta property="og:image" content="https://playowlgames.com/woods/social.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Whisker Woods: an owl swinging on a vine over a creek in the night woods, past a lantern">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://playowlgames.com/woods/social.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="woods.css?v=1">
+</head>
+<body>
+<div id="app">
+  <header class="top mono">
+    <a class="home" href="../" aria-label="All owl games"><img src="../owl.svg" alt=""><span>owl_games</span></a>
+    <div class="stats">
+      <span id="lvName" class="best"></span>
+      <span>score <b id="score">0</b></span>
+      <span id="lives" class="lives"></span>
+    </div>
+    <button id="btnMute" class="icon" aria-label="Mute sound">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
+    <button id="btnPause" class="icon" aria-label="Pause">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+    </button>
+  </header>
+
+  <main id="stage">
+    <canvas id="woods" aria-label="The night woods. Arrow keys to run, jump, climb and duck."></canvas>
+    <div id="pad" aria-hidden="true">
+      <div id="padL" class="padhalf"><span data-k="left">◀</span><span data-k="right">▶</span></div>
+      <div id="padR" class="padhalf"><span data-k="up">▲</span><span data-k="down">▼</span></div>
+    </div>
+    <p id="turn" class="turn">Turn your phone sideways for a bigger view</p>
+    <div id="overlay" class="overlay">
+      <div class="card">
+        <h1 id="ovTitle">Whisker Woods</h1>
+        <p id="ovText"></p>
+        <p id="ovScore" class="mono score-line hidden"></p>
+        <div id="levelList" class="levels"></div>
+        <div id="ovButtons" class="row hidden">
+          <button id="btnGo" class="play">Resume</button>
+          <button id="btnLevels" class="play ghost">Levels</button>
+        </div>
+        <p class="keys mono"><span class="mouse-only">← → run · ↑ jump, climb, let go of a vine · ↓ duck · hold ↑ to flutter · P pause · M sound</span><span class="touch-only">◀ ▶ run · ▲ jump, climb, let go of a vine · ▼ duck · hold ▲ to flutter</span></p>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="levels.js?v=1"></script>
+<script src="woods.js?v=1"></script>
+<script src="../defense/js/inapp.js?v=1"></script>
+</body>
+</html>

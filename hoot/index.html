@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T9S4JZBQ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta name="theme-color" content="#121016">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hootenanny">
+<title>Hootenanny</title>
+<meta name="description" content="An owl hops across the farm at night in time with a hoedown. Tap to hop over thistles, onto hay bales and branches, and through three levels.">
+<link rel="canonical" href="https://playowlgames.com/hoot/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Owl Games">
+<meta property="og:title" content="Hootenanny: hop the farm to the beat">
+<meta property="og:description" content="An owl hops across the farm at night in time with a hoedown. Tap to hop over thistles, onto hay bales and branches, and through three levels.">
+<meta property="og:url" content="https://playowlgames.com/hoot/">
+<meta property="og:image" content="https://playowlgames.com/hoot/social.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hootenanny: an owl hopping over thistles and hay bales on a farm at night">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://playowlgames.com/hoot/social.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="hoot.css?v=1">
+</head>
+<body>
+<div id="app">
+  <header class="top mono">
+    <a class="home" href="../" aria-label="All owl games"><img src="../owl.svg" alt=""><span>owl_games</span></a>
+    <div class="stats">
+      <span id="lvName" class="best"></span>
+      <span>try <b id="tries">1</b></span>
+      <span><b id="pct">0</b>%</span>
+    </div>
+    <button id="btnMute" class="icon" aria-label="Mute sound">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
+    <button id="btnPause" class="icon" aria-label="Pause">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+    </button>
+  </header>
+
+  <main id="stage">
+    <canvas id="sky" aria-label="The farm at night. Tap to hop."></canvas>
+    <div id="overlay" class="overlay">
+      <div class="card">
+        <h1 id="ovTitle">Hootenanny</h1>
+        <p id="ovText">The owl hops across the farm in time with the band. Tap to hop: every hop lasts one beat, so hop on the beat. Clear the thistles and brambles, land on hay bales and branches, bounce on springy bales, and tap at a firefly lantern for a hop in mid-air. Hold to keep hopping. Bump into anything and you start the level again.</p>
+        <p id="ovScore" class="mono score-line hidden"></p>
+        <div id="levelList" class="levels"></div>
+        <div id="ovButtons" class="row hidden">
+          <button id="btnGo" class="play">Resume</button>
+          <button id="btnLevels" class="play ghost">Levels</button>
+        </div>
+        <p class="keys mono"><span class="mouse-only">Click, Space or ↑ to hop · hold to keep hopping · P to pause</span><span class="touch-only">Tap to hop · hold to keep hopping</span></p>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../defense/js/data.js?v=41"></script>
+<script src="../defense/js/render.js?v=41"></script>
+<script src="sim.js?v=1"></script>
+<script src="levels.js?v=1"></script>
+<script src="hoot.js?v=3"></script>
+<script src="../defense/js/inapp.js?v=1"></script>
+</body>
+</html>

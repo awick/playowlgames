@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T9S4JZBQ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta name="theme-color" content="#070b14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Owl Clicker">
+<title>Owl Clicker</title>
+<meta name="description" content="A free owl clicker game. Tap the owl to hoot, gather a flock and fill the farm with perches, fireflies and fireworks. Saves as you play, in your browser and on your phone.">
+<link rel="canonical" href="https://playowlgames.com/click/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Owl Games">
+<meta property="og:title" content="Owl Clicker: tap the owl, grow the flock">
+<meta property="og:description" content="A free owl clicker game. Tap the owl to hoot, gather a flock and fill the farm with perches, fireflies and fireworks. Saves as you play, in your browser and on your phone.">
+<meta property="og:url" content="https://playowlgames.com/click/">
+<meta property="og:image" content="https://playowlgames.com/click/social.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Owl Clicker: a big owl on a stump surrounded by its flock, fireflies and farm at night">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://playowlgames.com/click/social.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="click.css?v=18">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <a class="brand" href="./"><img src="../defense/owl.svg" alt="">Owl Clicker</a>
+    <nav>
+      <a class="play-td" id="gamesLink" href="../"><span class="wide">Play </span>Owl Games</a>
+      <button id="btnMute" class="icon-btn" aria-label="Mute sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+      </button>
+      <button id="btnStats" aria-label="Stats and options">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main id="scene">
+    <div id="ticker" class="ticker" role="button" tabindex="0" aria-expanded="false" aria-controls="lately" aria-label="Lately on the farm"><span class="tick-bell" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span id="latelyCount" class="lately-count hidden"></span></span><span class="tag">Farm news</span><div class="tick-win"><span id="tickText"></span></div><span class="caret" aria-hidden="true">&#9662;</span></div>
+    <div id="lately" class="lately hidden" role="dialog" aria-labelledby="latelyTitle">
+      <div class="lately-head">
+        <h3 id="latelyTitle">Lately on the farm</h3>
+        <button id="latelyX" class="close-x" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="lately-body">
+        <h4>Happenings</h4>
+        <ol id="happenList"></ol>
+        <h4>Farm news</h4>
+        <ol id="newsList"></ol>
+      </div>
+    </div>
+    <button id="endSkip" class="end-skip hidden">Skip</button>
+    <canvas id="field" tabindex="0" aria-label="The owl. Click or tap it to hoot."></canvas>
+    <div class="counter" aria-live="off">
+      <div class="hoots"><b id="hoots">0</b> <span id="hootsWord">hoots</span></div>
+      <div class="hps"><span id="hps">0</span> per second<span id="tapRate" class="tap-rate hidden"></span></div>
+      <div id="buffs" class="buffs"></div>
+    </div>
+    <div id="toast" class="toast hidden" role="status"></div>
+    <div id="achPop" class="ach-pop hidden" role="status"></div>
+  </main>
+
+  <aside id="shop">
+    <section id="endBox" class="hidden">
+      <h2>The Great Hoot</h2>
+      <div class="great">
+        <p class="small">Every owl on every farm hooting at once, loud enough to wake the moon. This is the end of the story: a short ending you can skip, and then you keep playing with the moon awake for ×2 hoots on every farm. It only happens if you choose it.</p>
+        <button id="btnGreat" class="wager-btn">Hoot to the moon</button>
+        <button id="endHide" class="link-btn">Not interested: hide this</button>
+      </div>
+    </section>
+    <section id="skyBox" class="hidden">
+      <div class="flock-head"><h2>Star chart</h2><span id="skyCount" class="sky-count small"></span></div>
+      <div id="skyNext" class="sky-next"></div>
+      <button id="btnSky" class="sky-btn">Open the star chart</button>
+    </section>
+    <section id="upgradesBox" class="hidden">
+      <div class="flock-head"><h2>Upgrades</h2><button id="btnBuyAll" class="mini hidden">Buy</button></div>
+      <div id="upgrades" class="upgrades"></div>
+    </section>
+    <section id="huntBox" class="hidden">
+      <div class="flock-head"><h2>Hunting</h2><span class="mice-count"><b id="mice">0</b> mice</span></div>
+      <div class="hunt">
+        <span class="small muted">Send out</span>
+        <div class="seg" id="huntPct" role="group" aria-label="How much of the flock hunts">
+          <button data-p="0">None</button><button data-p="0.1">10%</button><button data-p="0.25">25%</button><button data-p="0.5">50%</button>
+        </div>
+        <p id="huntText" class="small muted"></p>
+      </div>
+      <div id="mproj" class="upgrades"></div>
+      <div id="autoFeast" class="auto-feast small muted hidden">Feast on its own with a
+        <label><input type="checkbox" id="feastStorm"> tap storm</label>
+        <label><input type="checkbox" id="feastFrenzy"> frenzy</label>
+      </div>
+    </section>
+    <section id="wagerBox" class="hidden">
+      <h2>Owl's wager</h2>
+      <div class="wager">
+        <div class="seg" id="wagerPct" role="group" aria-label="How much to wager">
+          <button data-p="0.1">10%</button><button data-p="0.25">25%</button><button data-p="0.5">50%</button><button data-p="1">All</button>
+        </div>
+        <button id="btnWager" class="wager-btn">Wager</button>
+        <p id="wagerOdds" class="small muted">Flip a fair coin: owl face doubles your wager, acorn loses it. 50/50.</p>
+        <div id="wagerStats" class="wager-stats hidden">
+          <dl>
+            <dt>Won</dt><dd id="wsWon"></dd>
+            <dt>Net</dt><dd id="wsNet"></dd>
+            <dt>Best win</dt><dd id="wsBest"></dd>
+            <dt>Streak</dt><dd id="wsStreak"></dd>
+          </dl>
+          <div class="last" aria-label="Last 20 flips"><span>Last flips</span><span id="wsLast" class="dots"></span></div>
+        </div>
+      </div>
+    </section>
+    <section>
+      <div class="flock-head">
+        <h2>Flock &amp; farm</h2>
+        <div class="seg" id="buyAmt" role="group" aria-label="Buy amount">
+          <button data-n="1" class="active">×1</button><button data-n="5">×5</button><button data-n="10">×10</button><button data-n="0" title="As many as you can afford">Max</button>
+        </div>
+      </div>
+      <div id="flock" class="flock"></div>
+    </section>
+    <section id="farmBox" class="hidden">
+      <h2>A new farm</h2>
+      <div class="newfarm">
+        <p class="small muted">The flock can fly off to a new farm and start again from one owl. Golden feathers come along: each gives +10% hoots on every farm, for good. The more you hoot, the more you'll have.</p>
+        <dl id="farmStats" class="stat-list small"></dl>
+        <p id="farmHint" class="farm-hint small"></p>
+        <button id="btnMigrate" class="wager-btn">Move to a new farm</button>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<div id="stats" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+  <div class="card">
+    <div class="card-head">
+      <h2 id="statsTitle"><img src="../defense/owl.svg" alt="">Your farm</h2>
+      <button id="statsX" class="close-x" aria-label="Back to the owl">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <dl id="statList" class="stat-list"></dl>
+    <h3>Achievements <span id="achCount" class="muted small"></span></h3>
+    <p class="muted small">Each one gives +1% hoots on every farm.</p>
+    <div id="achGrid" class="ach-grid"></div>
+    <div id="partyRow" class="row hidden"><button id="btnParty">★ Replay the celebration</button></div>
+    <h3>Farm journal</h3>
+    <ol id="journalList" class="journal"></ol>
+    <p class="muted small">Your farm saves in this browser as you play, and keeps hooting for up to 8 hours while you're away.</p>
+    <p id="endShowRow" class="muted small hidden">The Great Hoot is hidden. <button id="endShow" class="link-btn">Show it again</button></p>
+    <h3>Move your farm</h3>
+    <p class="muted small">Copy the save code here and paste it into Owl Clicker on another device.</p>
+    <div class="row">
+      <button id="btnExport">Copy save code</button>
+      <button id="btnImport">Load save code</button>
+      <button id="btnBackup" class="hidden">Load backup</button>
+    </div>
+    <div class="row">
+      <button id="btnReset" class="danger">Start over</button>
+      <button id="btnClose" class="primary">Back to the owl</button>
+    </div>
+  </div>
+</div>
+
+<div id="credits" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="creditsTitle">
+  <div class="card credits-card">
+    <h2 id="creditsTitle"><img src="../defense/owl.svg" alt="">The End</h2>
+    <p>For one night, every owl on every farm hooted together, and the moon hooted back.</p>
+    <dl id="creditStats" class="stat-list"></dl>
+    <p class="muted small">Owl Clicker, part of Owl Games. The owls and the farm are drawn with Owl Defense's art. Thanks for playing.</p>
+    <div class="row"><button id="btnKeep" class="primary">Keep hooting · moon awake, ×2 hoots</button></div>
+  </div>
+</div>
+
+<div id="chart" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="chartTitle">
+  <div class="card chart-card">
+    <div class="card-head">
+      <h2 id="chartTitle"><span class="chart-mark" aria-hidden="true">✦</span>Star chart</h2>
+      <button id="chartX" class="close-x" aria-label="Back to the owl">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p id="chartSum" class="muted small"></p>
+    <div id="chartList" class="chart-list"></div>
+    <div class="row"><button id="btnSkyParty" class="hidden">★ Replay the sky owl</button><button id="chartClose" class="primary">Back to the owl</button></div>
+  </div>
+</div>
+<div id="coach" class="coach hidden">
+  <div class="coach-spot"></div>
+  <div class="coach-bubble" role="status"><span id="coachText"></span><button id="coachSkip" class="link-btn">Skip the tips</button></div>
+</div>
+<div id="infoSheet" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="infoName">
+  <div class="card info-card">
+    <div class="info-head">
+      <canvas id="infoIcon"></canvas>
+      <div><h2 id="infoName"></h2><p id="infoDesc" class="muted"></p></div>
+    </div>
+    <dl id="infoList" class="stat-list"></dl>
+    <div class="row">
+      <button id="infoClose">Close</button>
+      <button id="infoBuy" class="primary">Buy</button>
+    </div>
+  </div>
+</div>
+
+<script src="../defense/js/data.js?v=41"></script>
+<script src="../defense/js/render.js?v=41"></script>
+<script src="click.js?v=32"></script>
+<script src="../defense/js/inapp.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Whisker Woods: the owl swinging on a vine, a barn cat watching from the grass -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1030"/><stop offset="1" stop-color="#2f2a5e"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#fff6c8" stop-opacity=".5"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <circle cx="400" cy="112" r="110" fill="url(#glow)"/>
+  <circle cx="400" cy="112" r="52" fill="#fbf3c8"/>
+  <circle cx="384" cy="100" r="9" fill="#e8dda6"/><circle cx="414" cy="130" r="6" fill="#e8dda6"/>
+  <g fill="#fff" opacity=".6"><circle cx="60" cy="60" r="3"/><circle cx="150" cy="120" r="2"/><circle cx="270" cy="50" r="2.5"/><circle cx="40" cy="210" r="2"/><circle cx="470" cy="260" r="2"/></g>
+  <!-- far trees -->
+  <path d="M0 400 L60 250 L120 400 Z M90 410 L170 230 L250 410 Z M300 410 L390 250 L470 410 Z M420 410 L480 290 L540 410 Z" fill="#1c1a3e"/>
+  <!-- vine from the top -->
+  <path d="M120 -10 C140 80 190 140 236 200" fill="none" stroke="#3f7a3a" stroke-width="14" stroke-linecap="round"/>
+  <g fill="#5aa04e"><ellipse cx="140" cy="60" rx="20" ry="10" transform="rotate(-30 140 60)"/><ellipse cx="176" cy="132" rx="20" ry="10" transform="rotate(40 176 132)"/><ellipse cx="160" cy="98" rx="16" ry="8" transform="rotate(-50 160 98)"/></g>
+  <!-- owl hanging, wings up to the vine -->
+  <g transform="translate(262 300) rotate(-14)">
+    <path d="M-46 -50 L-56 -84 L-22 -66 Z M46 -50 L56 -84 L22 -66 Z" fill="#6e4527" stroke="#2b1d14" stroke-width="6" stroke-linejoin="round"/>
+    <ellipse cx="0" cy="0" rx="64" ry="78" fill="#8a5a36" stroke="#2b1d14" stroke-width="7"/>
+    <ellipse cx="0" cy="26" rx="38" ry="44" fill="#e7cfa6"/>
+    <g fill="#b98a5c"><path d="M-14 14 l6 8 l6 -8 M10 30 l6 8 l6 -8 M-22 40 l6 8 l6 -8 M-4 52 l6 8 l6 -8" stroke="#b98a5c" stroke-width="4" fill="none"/></g>
+    <!-- wings reaching up to hold the vine -->
+    <path d="M-50 -10 C-74 -50 -40 -100 -10 -104 C-14 -76 -26 -44 -30 -10 Z" fill="#6e4527" stroke="#2b1d14" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M50 -10 C74 -50 40 -100 4 -104 C10 -76 26 -44 30 -10 Z" fill="#6e4527" stroke="#2b1d14" stroke-width="7" stroke-linejoin="round"/>
+    <circle cx="-26" cy="-28" r="28" fill="#c79a6a"/><circle cx="26" cy="-28" r="28" fill="#c79a6a"/>
+    <circle cx="-26" cy="-28" r="20" fill="#fbbf24"/><circle cx="26" cy="-28" r="20" fill="#fbbf24"/>
+    <circle cx="-22" cy="-26" r="10" fill="#1d1a22"/><circle cx="30" cy="-26" r="10" fill="#1d1a22"/>
+    <circle cx="-19" cy="-30" r="4" fill="#fff"/><circle cx="33" cy="-30" r="4" fill="#fff"/>
+    <path d="M-8 -6 L8 -6 L0 10 Z" fill="#f59e0b" stroke="#2b1d14" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-20 76 l-6 14 M-12 76 l0 14 M12 76 l0 14 M20 76 l6 14" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <!-- ground and grass -->
+  <rect x="0" y="430" width="512" height="82" fill="#3a2a1e"/>
+  <path d="M0 432 h512 v-6 l-12 -14 l-10 14 l-14 -16 l-10 16 l-12 -12 l-12 12 l-14 -16 l-10 16 l-12 -12 l-12 12 l-12 -16 l-12 16 l-10 -12 l-14 12 l-10 -16 l-12 16 l-14 -14 l-10 14 l-12 -16 l-12 16 l-12 -12 l-12 12 l-12 -16 l-10 16 l-14 -12 l-12 12 l-10 -16 l-12 16 l-12 -12 l-14 12 l-12 -16 l-10 16 l-12 -14 l-12 14 l-12 -16 l-12 16 l-12 -12 l-10 12 l-14 -16 l-12 16 l-12 -14 l-10 14 Z" fill="#3e7a34"/>
+  <!-- the cat peeking over the grass -->
+  <g transform="translate(400 430)">
+    <path d="M-54 0 C-56 -40 -46 -62 -40 -84 L-18 -58 C-6 -62 6 -62 18 -58 L40 -84 C46 -62 56 -40 54 0 Z" fill="#e58a3a" stroke="#2b1d14" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M-36 -74 L-24 -60 L-36 -58 Z M36 -74 L24 -60 L36 -58 Z" fill="#f4b6a6"/>
+    <path d="M-10 -56 l4 14 M0 -58 l0 14 M10 -56 l-4 14" stroke="#b95e1e" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="-20" cy="-28" rx="10" ry="12" fill="#a3e635"/><ellipse cx="20" cy="-28" rx="10" ry="12" fill="#a3e635"/>
+    <ellipse cx="-18" cy="-28" rx="3" ry="9" fill="#14110f"/><ellipse cx="22" cy="-28" rx="3" ry="9" fill="#14110f"/>
+    <path d="M-6 -12 L6 -12 L0 -5 Z" fill="#f08aa0"/>
+  </g>
+  <path d="M336 440 l8 -22 l8 18 l8 -24 l8 22 l8 -18 l8 20 M424 440 l8 -20 l8 18 l8 -24 l8 22 l8 -18 l8 22" fill="#3e7a34" stroke="#3e7a34" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="330" y="430" width="150" height="14" fill="#3a2a1e"/>
+</svg>

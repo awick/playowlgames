@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- The share image (../social.png): the owl on a vine over Bramble Creek, beside the title.
+     Capture at 1200x630 with headless Chrome:
+     chrome --headless --screenshot=social.png --window-size=1200,630 --virtual-time-budget=4000 http://localhost:18082/woods/tools/social.html -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; background: #120f24; overflow: hidden; font-family: Nunito, sans-serif; }
+  .shot { position: absolute; left: 30px; top: 40px; width: 780px; height: 550px; border-radius: 16px; overflow: hidden; border: 1.5px solid #2e2856; }
+  iframe { width: 780px; height: 550px; border: 0; display: block; }
+  .side { position: absolute; left: 850px; top: 0; width: 330px; height: 630px; }
+  .icon { position: absolute; left: 0; top: 52px; width: 112px; height: 112px; border-radius: 24px; }
+  h1 { position: absolute; left: 0; top: 186px; margin: 0; color: #fbbf24; font-size: 76px; line-height: 0.95; font-weight: 900; letter-spacing: -1.5px; }
+  p { position: absolute; left: 0; top: 348px; margin: 0; color: #d8d1f2; font-size: 26px; line-height: 1.3; font-weight: 800; }
+  p.sub { top: 456px; color: #a9a2c8; font-size: 21px; font-weight: 700; }
+  .url { position: absolute; left: 0; top: 548px; color: #b69cf2; font-size: 22px; font-weight: 800; }
+</style></head>
+<body>
+<div class="shot"><iframe id="f" src="../"></iframe></div>
+<div class="side">
+  <img class="icon" src="../icon.svg" alt="">
+  <h1>Whisker<br>Woods</h1>
+  <p>Run, climb and swing<br>through the trees.</p>
+  <p class="sub">Duck what the squirrels throw,<br>and outwit the cats.</p>
+  <div class="url">playowlgames.com/woods</div>
+</div>
+<script>
+  const f = document.getElementById('f');
+  f.addEventListener('load', () => {
+    const w = f.contentWindow, d = f.contentDocument, W = w.woods;
+    W.manual = true;
+    const set = o => { for (const k of ['left', 'right', 'up', 'down', 'jump']) { const on = !!o[k]; if (W.keys[k] !== on) W.press(k, on); } };
+    // run and jump from the bank until the owl catches the first vine of the double creek
+    for (let t0 = 0; t0 < 2.6; t0 += 0.1) {
+      W.start(1); W.G.t = t0; W.warp(46, 10); W.G.owl.inv = 99; set({});
+      let tt = 0;
+      for (let i = 0; i < 120 && !W.G.owl.vine; i++) { tt += 1 / 120; set({ right: true, jump: tt < 0.3, up: tt > 0.35 }); W.step(1 / 120); }
+      if (W.G.owl.vine) break;
+    }
+    set({}); W.run(0.45); W.G.owl.inv = 0;
+    d.body.classList.remove('touch');
+    d.getElementById('overlay').classList.add('hidden');
+    W.draw();
+    try { w.localStorage.removeItem('owlwoods.v1'); } catch (e) { /* blocked */ }
+    document.title = 'ready';
+  });
+</script>
+</body></html>

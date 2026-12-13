@@ -1,0 +1,58 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; background: #121016; overflow: hidden; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .shot { position: absolute; left: 30px; top: 45px; width: 815px; height: 540px; border-radius: 14px; overflow: hidden; border: 1.5px solid #3b3446; }
+  iframe { width: 815px; height: 540px; border: 0; display: block; }
+  .side { position: absolute; left: 880px; top: 0; width: 300px; height: 630px; }
+  .owl { position: absolute; left: 12px; top: 72px; width: 76px; }
+  h1 { position: absolute; left: 0; top: 170px; margin: 0; color: #e7e3ee; font-size: 64px; line-height: 1.02; font-weight: 700; letter-spacing: -1px; }
+  p { position: absolute; left: 0; top: 330px; margin: 0; color: #9b93ab; font-size: 23px; line-height: 1.4; }
+  .fan { position: absolute; left: 20px; top: 430px; width: 140px; height: 100px; }
+  .fan img { position: absolute; width: 50px; height: 70px; border-radius: 5px; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  .url { position: absolute; left: 0; top: 566px; color: #b69cf2; font-size: 20px; font-weight: 700; }
+</style></head>
+<body>
+<div class="shot"><iframe id="f" src="../"></iframe></div>
+<div class="side">
+  <img class="owl" src="../../owl.svg" alt="">
+  <h1>Owl<br>Solitaire</h1>
+  <p>Every deal<br>can be won.</p>
+  <div class="fan">
+    <img src="../back.svg" style="left:0;top:14px;transform:rotate(-14deg)">
+    <img src="../back.svg" style="left:34px;top:4px;transform:rotate(0deg)">
+    <img src="../back.svg" style="left:68px;top:14px;transform:rotate(14deg)">
+  </div>
+  <div class="url">playowlgames.com/solitaire</div>
+</div>
+<script>
+  const f = document.getElementById('f');
+  f.addEventListener('load', () => {
+    const w = f.contentWindow, d = f.contentDocument;
+    const st = d.createElement('style');
+    st.textContent = '.top, .bar { display: none !important; } .card { transition: none !important; }';
+    d.head.appendChild(st);
+    w.dispatchEvent(new Event('resize'));
+    const o = w.owlsol, E = w.OwlSolitaire;
+    const n = +(location.hash.slice(1) || 7), k = +(new URLSearchParams(location.search).get('k') || 40);
+    o.newGame(n, 1);
+    const pos = () => { const fd = [0,0,0,0]; o.G.found.forEach(p => { if (p.length) fd[E.suitOf(p[0])] = p.length; }); return { tab: o.G.tab, found: fd, stock: o.G.stock, waste: o.G.waste }; };
+    const r = E.solve(pos(), 1, 200000);
+    const slotFor = c => { let i = o.G.found.findIndex(x => x.length && E.suitOf(x[0]) === E.suitOf(c)); if (i < 0) i = o.G.found.findIndex(x => !x.length); return i; };
+    for (const m of r.moves.slice(0, k)) {
+      if (m.k === 'talon') {
+        let g = 0; while (o.G.waste.length !== m.p && g++ < 200) o.drawCards();
+        const c = o.G.waste[o.G.waste.length - 1];
+        o.move({ t: 'waste', k: o.G.waste.length - 1 }, m.to === 'f' ? { t: 'found', i: slotFor(c) } : { t: 'tab', i: m.to }, true);
+      } else if (m.k === 'tab') {
+        const c = o.G.tab[m.from].cards[m.i];
+        o.move({ t: 'tab', i: m.from, k: m.i }, m.to === 'f' ? { t: 'found', i: slotFor(c) } : { t: 'tab', i: m.to }, true);
+      } else {
+        const i = o.G.found.findIndex(x => x.length && E.suitOf(x[0]) === m.s);
+        o.move({ t: 'found', i, k: o.G.found[i].length - 1 }, { t: 'tab', i: m.to }, true);
+      }
+    }
+    o.render(true);
+  });
+</script>
+</body></html>

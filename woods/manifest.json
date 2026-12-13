@@ -1,0 +1,16 @@
+{
+  "name": "Whisker Woods",
+  "short_name": "Whisker Woods",
+  "description": "Run, climb and swing through the trees to bring the owlets home from the barn cats.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

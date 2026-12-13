@@ -1,0 +1,25 @@
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#312e81"/><stop offset=".6" stop-color="#7c3aed"/><stop offset="1" stop-color="#fb923c"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#fef9c3" stop-opacity=".75"/><stop offset="1" stop-color="#fef9c3" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <circle cx="400" cy="108" r="90" fill="url(#glow)"/>
+  <circle cx="400" cy="108" r="46" fill="#fef9c3"/>
+  <g fill="#fff"><circle cx="70" cy="80" r="5"/><circle cx="150" cy="40" r="3.5"/><circle cx="270" cy="62" r="4"/><circle cx="40" cy="190" r="3.5"/><circle cx="470" cy="230" r="4"/></g>
+  <path d="M-10 432 Q256 400 522 440 L522 476 Q256 440 -10 470Z" fill="#78350f"/>
+  <!-- the owl: owl.svg's shape, with glasses and a mortarboard -->
+  <g transform="translate(96 118) scale(5)">
+    <path d="M14 24 L11 7 L25 15 Q32 12 39 15 L53 7 L50 24 Q57 36 51 49 Q44 60 32 60 Q20 60 13 49 Q7 36 14 24Z" fill="#c9915e"/>
+    <ellipse cx="32" cy="48" rx="11" ry="9" fill="#f1dcc0" opacity=".6"/>
+    <circle cx="22.5" cy="30" r="9.5" fill="#f8efe2"/><circle cx="41.5" cy="30" r="9.5" fill="#f8efe2"/>
+    <circle cx="22.5" cy="30" r="6" fill="#fbbf24"/><circle cx="41.5" cy="30" r="6" fill="#fbbf24"/>
+    <circle cx="22.5" cy="30" r="3.2" fill="#0f172a"/><circle cx="41.5" cy="30" r="3.2" fill="#0f172a"/>
+    <circle cx="24" cy="28.5" r="1.1" fill="#fff"/><circle cx="43" cy="28.5" r="1.1" fill="#fff"/>
+    <path d="M28.5 37 L35.5 37 L32 43Z" fill="#f97316"/>
+    <g fill="none" stroke="#1f2937" stroke-width="2"><circle cx="22.5" cy="30" r="8"/><circle cx="41.5" cy="30" r="8"/><path d="M30.5 29 Q32 27.5 33.5 29"/></g>
+    <path d="M10 12 L32 3 L54 12 L32 21Z" fill="#1f2937"/>
+    <path d="M21 15 L21 21 Q32 26.5 43 21 L43 15" fill="#111827"/>
+    <path d="M54 12 L56 25" stroke="#fbbf24" stroke-width="1.6"/><circle cx="56" cy="26" r="2.2" fill="#fbbf24"/>
+  </g>
+</svg>
