@@ -301,7 +301,7 @@
     sums: { name: 'Quick Sums', icon: '➕', color: '#f97316', desc: 'Twelve easy sums, as quick as you can.', unit: v => `${secs(v)} seconds a sum`, inARow: ['right answer', 'right answers'], stages: 8 },
     eyes: { name: 'Owl Eyes', icon: '👀', color: '#14b8a6', desc: 'Spot the owl and the mouse in a flash.', unit: flashWords, paceLabel: 'your flash for next time', inARow: ['time both right', 'times both right'], stages: 7 },
     words: { name: 'Word Nest', icon: '🔤', color: '#a855f7', desc: 'Crossword clues, one word at a time.', unit: v => `${secs(v)} seconds a word`, inARow: ['word', 'words'], stages: 6 },
-    pairs: { name: 'Owl Pairs', icon: '🃏', color: '#3b82f6', desc: 'Turn the cards and find the pairs.', unit: v => `${secs(v)} seconds a game`, inARow: ['match', 'matches'], stages: 5 },
+    pairs: { name: 'Owl Pairs', icon: '🃏', color: '#3b82f6', desc: 'Turn the cards and find the pairs.', unit: v => `${secs(v)} seconds`, inARow: ['match', 'matches'], stages: 5 },
   };
   let run = null; // the game being played
   const stage = $('#stage');
@@ -395,7 +395,7 @@
       <div class="result-grid">
         <div><b>${g.unit(value)}</b><span>${g.paceLabel || 'your pace'}${isBest && oldBest !== undefined ? ' · new best!' : ''}${extra.map(x => ` · ${x}`).join('')}</span></div>
         <div><b>🪶 +${fmtN(run.earned)}</b><span>feathers</span></div>
-        <div><b>${inARow(run.bestCombo, g.inARow)}</b><span>your best this game</span></div>
+        <div><b>${inARow(run.bestCombo, g.inARow)}</b></div>
         <div><b>Stage ${st}</b><span>of ${g.stages}</span></div>
       </div>${chart}
       ${leveled ? `<div class="result-note up">🎉 <b>Level up!</b> Your owl is now <b>${titleOf(L)}</b> (level ${L}).</div>` : ''}
