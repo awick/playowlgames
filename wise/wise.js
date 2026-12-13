@@ -625,9 +625,11 @@
       if (gotOwl && gotMouse) {
         both++; run.right++; streak++;
         reward(box, 10 + (ms < 100 ? 6 : ms < 200 ? 4 : ms < 400 ? 2 : 0));
-        // three or more right in a row speeds up faster, so quick players get to their limit sooner
-        ms = Math.max(17, ms * (streak >= 3 ? 0.75 : 0.85));
-        $('#eq').textContent = streak >= 3 ? 'Yes! Both right. Quicker still!' : 'Yes! Both right. A bit quicker now.';
+        // From stage 5, three or more right in a row speeds up faster, so quick players get to
+        // their limit sooner; the early stages keep the gentle pace (it felt harder there).
+        const fast = st >= 5 && streak >= 3;
+        ms = Math.max(17, ms * (fast ? 0.75 : 0.85));
+        $('#eq').textContent = fast ? 'Yes! Both right. Quicker still!' : 'Yes! Both right. A bit quicker now.';
       } else {
         miss(); streak = 0;
         ms = Math.min(1000, ms * 1.2);
