@@ -1142,7 +1142,20 @@
     else if (k === 'escape') { clearSel(); clearHints(); }
   });
 
-  window.addEventListener('resize', () => { layout(); render(true); });
+  // Lay out again whenever the table changes size. Turning a phone sideways fires
+  // 'resize' while the page still has its old height, and the browser's bars settle a
+  // moment later, so watch the table itself and look once more after the turn settles.
+  let sizeWas = '', settleT = 0;
+  function relayout() {
+    const now = `${table.clientWidth}x${table.clientHeight}`;
+    if (now === sizeWas) return;
+    sizeWas = now; layout(); render(true);
+  }
+  const settle = () => { relayout(); clearTimeout(settleT); settleT = setTimeout(relayout, 400); };
+  window.addEventListener('resize', settle);
+  window.addEventListener('orientationchange', settle);
+  if (window.visualViewport) visualViewport.addEventListener('resize', settle);
+  if (window.ResizeObserver) new ResizeObserver(relayout).observe(table);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); lastTick = performance.now(); });
   window.addEventListener('pagehide', save);
 
