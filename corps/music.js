@@ -20,6 +20,7 @@
   };
 
   let ctx = null, master = null, verb = null, noise = null, bus = null, muted = false;
+  let cut = 0; // while scheduling from partway into a song: skip anything that starts before this
 
   function ensure() {
     if (!ctx) {
@@ -122,6 +123,7 @@
 
   // ---- instruments ----
   function hornNote(t, dur, midi, vel, players, bright, wave) {
+    if (t < cut) return;
     const f = mtof(midi);
     const g = ctx.createGain();
     const end = t + Math.max(0.08, dur);
@@ -152,6 +154,7 @@
     lp.connect(g); g.connect(bus);
   }
   function noiseHit(t, vel, type, freq, q, decay) {
+    if (t < cut) return;
     const s = ctx.createBufferSource();
     s.buffer = noise;
     s.playbackRate.value = 0.9 + Math.random() * 0.2;
@@ -163,6 +166,7 @@
     s.start(t, Math.random() * 1.5); s.stop(t + decay + 0.05);
   }
   function tone(t, vel, f0, f1, decay, type) {
+    if (t < cut) return;
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type || 'sine';
     o.frequency.setValueAtTime(f0, t);
@@ -184,8 +188,10 @@
   // feature: 'all'|'brass'|'drums'|'guard', soft: quieter (a preview) }. Returns seconds.
   function length(id, P) { const c = compose(id, P); return c.bars * c.bpb * c.beat; }
 
-  function play(id, P, o, when) {
-    if (!ensure()) return length(id, P);
+  // from: an audio time partway into the song to start at (for scrubbing); notes before it are skipped
+  function play(id, P, o, when, from) {
+    if (!ensure()) return duration(id, P);
+    cut = from || 0;
     const C = compose(id, P);
     const t0 = when || ctx.currentTime + 0.1;
     const n = o.owned, f = o.feature;
@@ -291,8 +297,11 @@
     }
     if (ti && P.groove !== 'ballad') timp(endT, midiOf(0, -2), 1.2 * loud);
 
-    return C.bars * bpb * beat + (P.groove === 'ballad' ? 0.6 : beat * 1.5);
+    cut = 0;
+    return duration(id, P);
   }
+  // how long a song takes, with its last held note
+  function duration(id, P) { const C = compose(id, P); return C.bars * C.bpb * C.beat + (P.groove === 'ballad' ? 0.6 : C.beat * 1.5); }
 
   // A practice: a short burst from one section.
   function practice(track, o) {
@@ -334,5 +343,5 @@
     (up ? [72, 76, 79] : [79, 74]).forEach((m, i) => tone(t + i * 0.08, 0.12, mtof(m), mtof(m), 0.3));
   }
 
-  window.CorpsMusic = { ensure, stop, play, length, practice, cheer, chime, setMuted, now: () => (ctx ? ctx.currentTime : performance.now() / 1000), compose };
+  window.CorpsMusic = { ensure, stop, play, length, duration, practice, cheer, chime, setMuted, now: () => (ctx ? ctx.currentTime : performance.now() / 1000), compose };
 })();

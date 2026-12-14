@@ -625,11 +625,15 @@
     if (!anim || !anim.show) return;
     const P = anim.parts[k], part = S.show[P.i];
     const label = `${PART_NAMES[P.i]} · ${M.PIECES[part.piece].name} · ${M.FORMS[part.form].name}`;
-    if (hudParts !== label) { hudParts = label; $('#hudPart').textContent = label; }
-    const total = anim.parts[anim.parts.length - 1].t0 + anim.parts[anim.parts.length - 1].dur;
-    $('#hudFill').style.width = clamp(lt / total, 0, 1) * 100 + '%';
+    if (hudParts !== label) {
+      hudParts = label; $('#hudPart').textContent = label;
+      document.querySelectorAll('#hudSongs button').forEach(b => b.classList.toggle('on', +b.dataset.k === k));
+    }
+    if (!scrubbing) $('#scrub').value = Math.round(clamp(lt / showLength(), 0, 1) * 1000);
   }
+  const showLength = () => { const p = anim.parts[anim.parts.length - 1]; return p.t0 + p.dur; };
 
+  let cheerT = 0, scrubbing = false;
   async function goShow() {
     if (S.showNo >= M.SHOWS) { seasonOver(); return; }
     if (S.practices > 0 && !(await ask(`You still have ${S.practices} practice${S.practices === 1 ? '' : 's'} left, and they don't carry over. Go to the show anyway?`, 'Go to the show', 'Practice first'))) { if (tab !== 'practice') { tab = 'practice'; render(); } return; }
@@ -642,25 +646,52 @@
     document.body.classList.add('performing');
     $('#hudTitle').textContent = `${S.name} at ${venue}`;
     hudParts = null;
-    const lead = 1.2;
     let t = 0;
     const parts = S.show.map((p, i) => {
-      const P = M.PIECES[p.piece];
-      const at = Music.now() + lead + t;
-      const dur = Music.play(p.piece, P, partOpts(i), at);
+      const P = M.PIECES[p.piece], dur = Music.duration(p.piece, P);
       const o = { i, t0: t, dur, beat: 60 / P.tempo };
       t += dur + 0.5;
       return o;
     });
+    $('#hudSongs').innerHTML = parts.map((p, k) => `<button data-k="${k}" title="${esc(M.PIECES[S.show[p.i].piece].name)}">${PART_NAMES[p.i]}</button>`).join('');
     selPart = 0;
     $('#field').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    anim = { start: Music.now() + lead, parts, end: t + 3.2, show: true, cheered: false, done: () => finishShow(res) };
-    setTimeout(() => { if (anim && anim.show) Music.cheer(clamp((res.total - 30) / 65, 0, 1)); }, (lead + t - 0.3) * 1000);
+    anim = { start: 0, parts, end: t + 3.2, show: true, res, done: () => finishShow(res) };
+    seekShow(-1.1);
+  }
+  // Jump to tRel seconds into the show: the music stops and is scheduled again from there.
+  // quiet: just move the picture (while the scrub bar is being dragged).
+  function seekShow(tRel, quiet) {
+    if (!anim || !anim.show) return;
+    const total = showLength();
+    tRel = Math.min(tRel, total);
+    Music.stop();
+    clearTimeout(cheerT);
+    const now = Music.now() + 0.12;
+    anim.start = now - tRel;
+    if (quiet) return;
+    for (const p of anim.parts) {
+      if (p.t0 + p.dur <= tRel) continue;
+      const P = M.PIECES[S.show[p.i].piece];
+      Music.play(S.show[p.i].piece, P, partOpts(p.i), anim.start + p.t0, p.t0 < tRel ? now - 0.005 : 0);
+    }
+    const res = anim.res;
+    if (tRel < total - 0.3) cheerT = setTimeout(() => { if (anim && anim.show) Music.cheer(clamp((res.total - 30) / 65, 0, 1)); }, (total - 0.3 - tRel + 0.12) * 1000);
+    else Music.cheer(clamp((res.total - 30) / 65, 0, 1));
+  }
+  function nowInShow() { return anim ? Music.now() - anim.start : 0; }
+  function jumpSong(dir) {
+    if (!anim || !anim.show) return;
+    const lt = nowInShow(), P = anim.parts;
+    let k = P.findIndex(p => lt < p.t0 + p.dur);
+    if (k < 0) k = P.length - 1;
+    if (dir > 0) { if (k + 1 < P.length) seekShow(P[k + 1].t0); }
+    else seekShow(lt - P[k].t0 > 2 || k === 0 ? P[k].t0 : P[k - 1].t0);
   }
   function skipShow() {
     if (!anim || !anim.show) return;
     const done = anim.done;
-    Music.stop(); anim = null;
+    Music.stop(); clearTimeout(cheerT); anim = null;
     done();
   }
   function finishShow(res) {
@@ -705,6 +736,7 @@
     if (el.dataset.tab) { tab = el.dataset.tab; render(); return; }
     if (el.id === 'go') { goShow(); return; }
     if (el.id === 'skip') { skipShow(); return; }
+    if (el.dataset.k != null && el.closest('#hudSongs')) { seekShow(anim ? anim.parts[+el.dataset.k].t0 : 0); return; }
     if (el.id === 'sheetX') { closeSheet(); return; }
     if (el.id === 'btnMute') { const m = !el.classList.contains('muted'); el.classList.toggle('muted', m); Music.setMuted(m); try { localStorage.setItem(MUTE_KEY, m ? '1' : '0'); } catch (x) { /* ok */ } return; }
     if (el.id === 'btnRename') { welcome(true); return; }
@@ -743,7 +775,16 @@
     render();
   });
   sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.classList.contains('hidden')) closeSheet(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !sheet.classList.contains('hidden')) closeSheet();
+    if (anim && anim.show && e.target.id !== 'scrub' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); jumpSong(e.key === 'ArrowRight' ? 1 : -1); }
+  });
+  // the scrub bar: dragging moves the picture; letting go starts the music from there
+  const scrub = $('#scrub');
+  const scrubTo = quiet => { if (anim && anim.show) seekShow(scrub.value / 1000 * showLength(), quiet); };
+  scrub.addEventListener('input', () => { scrubbing = true; scrubTo(true); });
+  scrub.addEventListener('change', () => { scrubbing = false; scrubTo(false); });
+  scrub.addEventListener('pointerup', () => { if (scrubbing) { scrubbing = false; scrubTo(false); } });
   $('#titleLink').addEventListener('click', e => { e.preventDefault(); save(); location.reload(); });
   window.addEventListener('pagehide', save);
   if (window.ResizeObserver) new ResizeObserver(resize).observe(cv); else window.addEventListener('resize', resize);

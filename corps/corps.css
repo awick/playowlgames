@@ -51,10 +51,14 @@ button:disabled { cursor: default; }
 .hud { display: none; position: absolute; inset: 0; pointer-events: none; padding: 10px 12px; flex-direction: column; }
 .hud-top { display: flex; align-items: center; gap: 10px; }
 .hud-top b { font-size: 18px; text-shadow: 0 2px 6px #000; margin-right: auto; }
-.hud button { pointer-events: auto; padding: 6px 12px; font-size: 15px; }
+.hud #skip { pointer-events: auto; padding: 6px 12px; font-size: 15px; }
 .hud-part { margin-top: 2px; color: var(--gold); font-weight: 800; text-shadow: 0 2px 6px #000; }
-.hud-bar { margin-top: auto; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
-.hud-bar i { display: block; height: 100%; width: 0; background: var(--gold); }
+.hud-bottom { display: none; padding: 8px 10px 4px; background: #070a18; }
+body.performing .hud-bottom { display: block; }
+.hud-songs { display: flex; gap: 6px; }
+.hud-songs button { flex: 1; min-width: 0; padding: 6px 4px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.12); color: var(--text); font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-songs button.on { background: var(--gold); color: #3a2600; }
+#scrub { display: block; width: 100%; height: 28px; margin: 4px 0 0; accent-color: var(--gold); cursor: pointer; touch-action: none; }
 body.performing .hud { display: flex; }
 body.performing .tabs, body.performing #panel, body.performing .go-wrap, body.performing .status { opacity: 0.25; pointer-events: none; }
 
@@ -181,6 +185,11 @@ h3 { margin: 18px 4px 8px; font-size: 19px; font-weight: 900; }
   .tabs button { font-size: 14px; padding: 10px 2px; }
   .go { font-size: 17px; padding: 10px 14px; }
   .go small { font-size: 13px; }
+  .hud { padding: 8px 10px; }
+  .hud-top b { font-size: 15px; }
+  .hud-part { font-size: 14px; }
+  .hud #skip { padding: 5px 9px; font-size: 13px; white-space: nowrap; }
+  .hud-songs button { font-size: 13px; }
 }
 
 /* ?social: the link preview, captured at 1200x630 */
