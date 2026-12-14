@@ -193,22 +193,33 @@
   // way to raise Run-throughs, which the Effect judge watches, and it nudges everything else).
   const RATE = 0.25;
   function practice(s, track) {
-    if (s.practices <= 0) return null;
+    if (s.practices <= 0 || !practiceHelps(s, track)) return null;
     s.practices--;
-    const before = avgLearn(s);
+    return drill(s, s.learn, track);
+  }
+  // what one practice would add to each track (learn is changed in place)
+  function drill(s, learn, track) {
+    const before = avgLearn({ learn });
     const gain = (i, t, k) => {
       const d = partDiff(s, i, t);
       const g = RATE * k * staffMult(s, t) * (1.3 - 0.12 * d);
-      s.learn[i][t] = Math.min(0.995, s.learn[i][t] + (1 - s.learn[i][t]) * g);
+      learn[i][t] = Math.min(0.995, learn[i][t] + (1 - learn[i][t]) * g);
     };
     for (let i = 0; i < s.show.length; i++) {
       if (track === 'run') { gain(i, 'run', 1); for (const t of ['brass', 'drums', 'march', 'guard']) gain(i, t, 0.22); }
       else gain(i, track, 1);
     }
-    const after = avgLearn(s);
+    const after = avgLearn({ learn });
     const out = {};
     for (const t of TRACKS) out[t] = after[t] - before[t];
     return out;
+  }
+  // Would a practice still make a difference you can see? Once a track is as good as it
+  // gets, practicing it is a wasted practice, so the page doesn't offer it.
+  function practiceHelps(s, track) {
+    const d = drill(s, s.learn.map(L => ({ ...L })), track);
+    const guard = counts(s).guard > 0;
+    return Object.keys(d).some(t => d[t] > 0.004 && (t !== 'guard' || guard));
   }
   function avgLearn(s) {
     const o = {};
@@ -414,7 +425,7 @@
   const api = {
     KINDS, BRASS, BATTERY, FRONT, DRUMS, GUARD, PIECES, FORMS, STAFF, STAFF_MULT, EXTRAS, CLASSES, TRACKS, TRACK_NAMES,
     CAPTIONS, SHOWS, PRACTICES, SPRING, PROMOTE, START_LEARN,
-    rng, fresh, freshLearn, makeRivals, rivalScore, counts, price, canBuyKind, practice, avgLearn, setPart, changeCost,
+    rng, fresh, freshLearn, makeRivals, rivalScore, counts, price, canBuyKind, practice, practiceHelps, avgLearn, setPart, changeCost,
     buyKind, buyThing, designChecks, breakdown, judge, perform, endSeason, venue, partDiff,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

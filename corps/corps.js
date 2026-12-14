@@ -486,10 +486,10 @@
     };
     const none = S.practices <= 0 || S.showNo >= M.SHOWS;
     return `<p class="hint">${S.showNo >= M.SHOWS ? 'The season is over.' : S.practices > 0 ? `You have <b>${S.practices}</b> practice${S.practices === 1 ? '' : 's'} before the next show. Each one helps the whole show, every part.` : 'No practices left: time to perform!'} Unused practices don't carry over.</p>
-      <div class="practice">${tracks.map(tk => `<button class="prac" data-t="${tk}"${none ? ' disabled' : ''}>
+      <div class="practice">${tracks.map(tk => { const done = !M.practiceHelps(S, tk); return `<button class="prac${done ? ' done' : ''}" data-t="${tk}"${none || done ? ' disabled' : ''}>
         <span class="pi">${TRACK_ICON[tk]}</span><span class="pt"><b>${M.TRACK_NAMES[tk]}</b><small>${what[tk]}</small>
         <span class="lr"><em>How well learned</em>${bar(L[tk])}<em class="pv">${pct(L[tk])}</em></span>
-        ${tk !== 'run' && S.staff[tk] ? `<small class="teach">${M.STAFF[tk].name}${S.staff[tk] > 1 ? ' (expert)' : ''} helping</small>` : ''}</span></button>`).join('')}</div>`;
+        ${done ? '<small class="teach">As good as it gets: no need to practice this</small>' : tk !== 'run' && S.staff[tk] ? `<small class="teach">${M.STAFF[tk].name}${S.staff[tk] > 1 ? ' (expert)' : ''} helping</small>` : ''}</span></button>`; }).join('')}</div>`;
   }
 
   function buyBtn(state, cost, attrs) {
@@ -749,7 +749,7 @@
       Music.practice(tk, { owned: S.owned });
       fx = { track: tk, until: performance.now() / 1000 + 1.6 };
       const gains = Object.keys(d).filter(k => d[k] > 0.004 && (k !== 'guard' || M.counts(S).guard)).sort((a, b) => d[b] - d[a]);
-      toast(gains.length ? gains.slice(0, 3).map(k => `${M.TRACK_NAMES[k]} +${Math.max(1, Math.round(d[k] * 100))}%`).join(' · ') : 'Already about as good as it gets.');
+      toast(gains.slice(0, 3).map(k => `${M.TRACK_NAMES[k]} +${Math.max(1, Math.round(d[k] * 100))}%`).join(' · '));
       render();
       return;
     }
