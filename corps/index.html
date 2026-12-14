@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T9S4JZBQ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta name="theme-color" content="#0b1022">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Drum &amp; Hoot">
+<title>Drum &amp; Hoot Corps Internatowl</title>
+<meta name="description" content="Run a drum corps of owls. Start with three trumpets and a couple of drums, build a show, practice, and let the judges' scores buy new members, music, drill shapes and uniforms. Eight shows a season, from Fledgling Class to World Class.">
+<link rel="canonical" href="https://playowlgames.com/corps/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Owl Games">
+<meta property="og:title" content="Drum &amp; Hoot Corps Internatowl: run a drum corps of owls">
+<meta property="og:description" content="Start with three trumpets and a couple of drums. Build a show, practice, and spend the judges' scores on a bigger corps. Can you become World Champions?">
+<meta property="og:url" content="https://playowlgames.com/corps/">
+<meta property="og:image" content="https://playowlgames.com/corps/social.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Drum &amp; Hoot Corps Internatowl: a drum corps of owls making an owl face on a football field at night">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://playowlgames.com/corps/social.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="corps.css?v=1">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <a class="home" id="titleLink" href="./" title="Reload"><img src="icon.svg" alt=""><span>Drum &amp; Hoot <em>Corps Internatowl</em></span></a>
+    <span class="chip" title="Points"><i>⭐</i><b id="points">0</b></span>
+    <button id="btnMute" class="icon" aria-label="Mute sound">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
+  </header>
+
+  <section class="stage">
+    <canvas id="field" aria-label="Your corps on the field"></canvas>
+    <div class="hud">
+      <div class="hud-top"><b id="hudTitle"></b><button id="skip" class="soft">Skip to the scores ⏭</button></div>
+      <div class="hud-part" id="hudPart"></div>
+      <div class="hud-bar"><i id="hudFill"></i></div>
+    </div>
+  </section>
+
+  <p class="status" id="seasonLine"></p>
+  <nav class="tabs">
+    <button data-tab="show">🎼 Show</button>
+    <button data-tab="practice">🎺 Practice</button>
+    <button data-tab="shop">🛒 Shop</button>
+    <button data-tab="season">🏆 Season</button>
+  </nav>
+  <main id="panel"></main>
+  <div class="go-wrap"><button id="go" class="go"></button></div>
+</div>
+
+<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-card">
+    <button id="sheetX" class="sheet-x" aria-label="Close">✕</button>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script src="model.js?v=1"></script>
+<script src="music.js?v=1"></script>
+<script src="corps.js?v=1"></script>
+<script src="../defense/js/inapp.js?v=1"></script>
+</body>
+</html>

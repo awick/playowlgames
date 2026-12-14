@@ -1,11 +1,12 @@
 # Owl Games
 
-[playowlgames.com](https://playowlgames.com/): a home page for the owl games, and Owl Clicker, Owlet Parade, Perch, Moonlight Swoop, Hootenanny, Night Watch, Haywire, Wise Owl, Owl Solitaire, Talkie and Whisker Woods. Plain HTML, CSS and JavaScript with no build step.
+[playowlgames.com](https://playowlgames.com/): a home page for the owl games, and Owl Clicker, Drum & Hoot Corps Internatowl, Owlet Parade, Perch, Moonlight Swoop, Hootenanny, Night Watch, Haywire, Wise Owl, Owl Solitaire, Talkie and Whisker Woods. Plain HTML, CSS and JavaScript with no build step.
 
 | Path | What | Files |
 |---|---|---|
 | `/` | Home page with a card for each game, and a GitHub icon (header) and footer link to this repo | `index.html`, `social.png` (link preview, from `tools/social.html`), `owl.svg` |
 | `/click/` | Owl Clicker | `click/` |
+| `/corps/` | Drum & Hoot Corps Internatowl | `corps/` |
 | `/parade/` | Owlet Parade | `parade/` |
 | `/perch/` | Perch | `perch/` |
 | `/swoop/` | Moonlight Swoop | `swoop/` |
@@ -79,6 +80,24 @@ What else is in it, all in `click.js`:
 Saves from before full moons and achievements catch up quietly on load (`quietCatchUp`). Progress saves in the browser's `localStorage` (`owlclicker.v1`) every few seconds and on leaving the page, keeps hooting for up to 8 hours while you're away, and can be moved to another device with a save code from the menu. The save is guarded, because a phone can now and then hand back an empty or unreadable save. If storage can't be read at the start, nothing is saved that visit (a toast says so). A save never writes over a stored farm that's more than 5% further along (by `allTotal`); it asks instead, between saves (OK reloads into the bigger farm, Cancel keeps the one on screen). Start over and loading a save code may replace a bigger farm on purpose. A backup copy (`owlclicker.v1.backup`, refreshed at most once a minute, never with a smaller farm) keeps the furthest farm this browser has seen. It loads by itself if the main save is missing, and the menu shows **Load backup** when it holds a different or bigger farm. The game also asks the browser for persistent storage (`navigator.storage.persist()`), so the phone is less likely to clear it when space runs low.
 
 Owl Clicker's own `click.js` and `click.css` have their own `?v=N` in `click/index.html`; bump it when you change them. Its links to Owl Defense's `data.js` and `render.js` follow Owl Defense's version (see `defense/README.md`); Owlet Parade and Perch load them the same way.
+
+## Drum & Hoot Corps Internatowl
+
+`corps/` is a drum corps manager. You run a corps of owls that starts with three trumpets, two snare drums and a bass drum, and grows into a full corps (up to 89 members) with mellophones, baritones, tubas, tenors, cymbals, a front ensemble (marimbas and timpani, which play at the front sideline instead of marching) and a color guard (flags, then rifles). The rules are in `model.js` with no drawing or sound, so Node can run them; the band is synthesized in `music.js`; `corps.js` draws the field and runs the screens.
+
+**A season** is 8 shows; the last is Championships. Before each show there are 3 practices (8 before the first show of a season, one more for each tour bus upgrade), which don't carry over. The judges score every show out of 100 in five captions: Effect (40), Horns (15), Drums (15), Marching (20) and Color guard (10, zero until you buy a flag). **The total is the points you earn** (rounded; Championships count double), spent in the shop on members (each costs a little more than the last), music, drill shapes, teachers (practice counts for more) and uniforms. The top 3 at Championships move up a class: Fledgling, Flight, then World Class. Each class has 7 rival corps (owl names, nothing borrowed from real corps) whose scores climb through the season along a curve between a start and an end range per class (`CLASSES`); World Class gets a little tougher after each title.
+
+**The show** is four parts (opener, two middle parts, closer). Each picks a piece of music (10 pieces, energy 1 to 5 and difficulty 1 to 5; 3 to start), a drill shape (9: block, lines, arc, wedge, circle, diamond, spiral, owl face and company front; 3 to start) and which section shows off (everyone, horns, drums or color guard), which changes both the arrangement and where everyone stands. The Effect judge checks the design (`designChecks`, shown as a checklist on the Show tab): a loud opener, a quiet piece in the middle, the closer loudest, four different pieces, and a different section featured in each part. Each caption is `max × (0.25 + 0.75 × content × achievement)`: content from size, variety and difficulty (harder music and drill score more), achievement from how well the show is learned.
+
+**Learning.** Each part has a learned level (0 to 1) for horns, drums, marching, color guard and run-throughs. A practice raises one track in every part, by less for harder parts and more with a teacher; a full run-through is the only way to raise run-throughs (which the Effect judge watches) and nudges everything else. Changing a part's music or drill mid-season resets what was learned there (it asks first). New members join knowing nothing, so a section's level dips a little when it grows. Each new season the show is learned again from the start. On the field, an unlearned part shows: owls stand off their spots and some step off late, and the band plays wrong notes and smeared, ragged drum hits.
+
+**The field** is drawn from the press box in perspective, with a camera that zooms to fit the corps (a small corps fills the view; a company front pulls it back). Round shapes are stretched front to back so they read from the stands, as drill writers do. Owls carry their instruments, bob in time, and get jackets, plumed hats and capes as uniforms are bought; flags wave and rifles spin. **Watch and listen** on each part plays it; **Perform** plays the whole show with a progress bar and **Skip to the scores**, then the judges' sheet (each caption with a comment naming what would help most) and the standings.
+
+**The music.** Each piece's tune is composed from its chord progression and a seed (its id), so it's the same every time: a motif, a second phrase and a cadence. Trumpets play the tune, mellophones a harmony under it, baritones the chords, tubas the roots; drum grooves (march, drive, drumline, swing, ballad, waltz) are step patterns, with fills from the tenors. Who plays depends on who's in the corps, and louder sections have more detuned voices. A drum feature has the horns punch chords on the downbeats. All Web Audio, through a compressor and a synthesized stadium reverb.
+
+**Pacing.** `node corps/tools/sim.js [seasons] [runs]` plays seasons with a greedy player (best show design, buying the best score per point, practicing whatever helps most) and prints class, place and scores per season. With the current numbers it usually leaves Fledgling Class after season 2, Flight Class after season 5, and wins World Class around season 10.
+
+The save is `localStorage` `owlcorps.v1`, with a backup (`owlcorps.v1.backup`) that only moves forward by points earned; mute is `owlcorps.muted`. A judged show is saved before it's played, and its sheet shows on the next visit if the page was closed mid-show. Tapping the title reloads. `?social` draws the link preview (`social.png`, captured at 1200×630 with headless Chrome): the full corps in the owl face, never saved. `window.owlcorps` exposes the state for testing.
 
 ## Owlet Parade
 

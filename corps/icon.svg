@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- an owl drum major: tall hat with a plume, over a snare drum -->
+  <rect width="64" height="64" rx="14" fill="#0b1022"/>
+  <rect y="44" width="64" height="20" rx="0" fill="#2e7d3a"/>
+  <path d="M0 50h64" stroke="#fff" stroke-opacity=".5" stroke-width="1"/>
+  <ellipse cx="32" cy="18" rx="3.4" ry="8" fill="#fbbf24"/>
+  <rect x="24" y="20" width="16" height="10" rx="2" fill="#6d28d9"/>
+  <rect x="22.5" y="28.5" width="19" height="2.6" rx="1" fill="#111"/>
+  <circle cx="32" cy="38" r="10" fill="#9b7653"/>
+  <path d="M23.5 34l1-8 5 5zM40.5 34l-1-8-5 5z" fill="#9b7653"/>
+  <circle cx="28" cy="38" r="3.6" fill="#fff"/><circle cx="36" cy="38" r="3.6" fill="#fff"/>
+  <circle cx="28" cy="38.4" r="1.8" fill="#111"/><circle cx="36" cy="38.4" r="1.8" fill="#111"/>
+  <path d="M30.6 41.5h2.8L32 44.5z" fill="#f59e0b"/>
+  <rect x="20" y="48" width="24" height="9" rx="2" fill="#e5e7eb"/>
+  <ellipse cx="32" cy="48" rx="12" ry="3" fill="#f8fafc"/>
+  <path d="M20 52.5l24 0M24 49.5l4 7M32 50l0 7M40 49.5l-4 7" stroke="#6d28d9" stroke-width="1.4"/>
+  <path d="M15 40l12 8M49 40l-12 8" stroke="#78350f" stroke-width="2" stroke-linecap="round"/>
+</svg>
