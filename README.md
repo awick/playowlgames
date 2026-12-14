@@ -21,7 +21,7 @@
 
 owldefensegame.com serves Owl Defense at `/` and `/defense/`, and Owl Clicker at `/click/`, all straight from this folder, with no redirect. Browsers keep saves per domain, so an Owl Clicker farm at owldefensegame.com/click/ and one at playowlgames.com/click/ are separate; the save code in the clicker's menu moves a farm between them. The routing is in `../Caddyfile`.
 
-**Home page link preview.** `social.png` is `tools/social.html` captured with headless Chrome at 1200×630, served from the site root: every game as a taped-up polaroid in two rows, each photo a crop of that game's own `social.png` (the crop is set per game in `GAMES`). Add a game there, change the count in the headline and capture again.
+**Home page link preview.** `social.png` is `tools/social.html` captured with headless Chrome at 1200×630, served from the site root: every game as a taped-up polaroid in two rows (seven, then six), each photo a crop of that game's own `social.png` (the crop is set per game in `GAMES`). Add a game there, change the count in the headline and capture again.
 
 **Home-screen icons.** Every game has its own `icon.svg` (also the tab icon), `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` and `manifest.json`, so a game saved to a home screen gets its own picture and name. The seven farm games' icons (Owl Clicker's owl in its gold ring, the Hootenanny hop over hay bales, the Haywire maze, the Perch pile, the Owlet Parade line, the Night Watch swarm over the barn roof, the Moonlight Swoop dive at mice) are drawn in plain SVG and the PNGs rendered from them with `rsvg-convert`. The home page keeps `owl.svg` and `apple-touch-icon.png`.
 
