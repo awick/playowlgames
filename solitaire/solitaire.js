@@ -384,12 +384,15 @@
     return fitsOn(c, top(p.cards));
   }
   // A lone king dropped on a pile that starts with a queen it takes (the queen is the
-  // pile's bottom card, face up) slides in under the queen: the same as moving the
-  // queen's run onto the king and the king back into the queen's spot, in one move.
-  function kingUnder(run, to) {
+  // pile's bottom card, face up) slides in under the queen: the same as moving the king
+  // to an empty pile and the queen's run onto it, in one move. So it's only allowed when
+  // that could really be done: some pile is empty, or the king is alone in its own pile.
+  function kingUnder(run, to, from) {
     if (to.t !== 'tab' || run.length !== 1 || rankOf(run[0]) !== 13) return false;
     const p = G.tab[to.i];
-    return p.cards.length > 0 && p.down === 0 && rankOf(p.cards[0]) === 12 && fitsOn(p.cards[0], run[0]);
+    if (!(p.cards.length > 0 && p.down === 0 && rankOf(p.cards[0]) === 12 && fitsOn(p.cards[0], run[0]))) return false;
+    const alone = from && from.t === 'tab' && from.k === 0;
+    return alone || G.tab.some(q => !q.cards.length);
   }
   function foundSlotFor(c) {
     for (let i = 0; i < 4; i++) if (G.found[i].length && suitOf(G.found[i][0]) === suitOf(c)) return i;
@@ -415,7 +418,7 @@
     const run = runAt(loc);
     if (!run.length) return false;
     if (loc.t === to.t && loc.i === to.i) return false;
-    const under = !legal(run, to) && kingUnder(run, to);
+    const under = !legal(run, to) && kingUnder(run, to, loc);
     if (!under && !legal(run, to)) return false;
     snapshot();
     if (loc.t === 'waste') { G.waste.pop(); G.fan = Math.max(0, G.fan - 1); }
@@ -611,7 +614,7 @@
     for (const cd of cands) {
       if (cd.a <= 0) break;
       if (d.loc.t === cd.to.t && d.loc.i === cd.to.i) continue;
-      if (legal(d.run, cd.to) || kingUnder(d.run, cd.to)) return cd.to;
+      if (legal(d.run, cd.to) || kingUnder(d.run, cd.to, d.loc)) return cd.to;
     }
     return null;
   }
