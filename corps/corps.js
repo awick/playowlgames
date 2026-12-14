@@ -572,10 +572,10 @@
     });
   }
   let toastT = 0;
-  function toast(msg) {
+  function toast(msg, ms) {
     const el = $('#toast');
     el.innerHTML = msg; el.classList.remove('hidden');
-    clearTimeout(toastT); toastT = setTimeout(() => el.classList.add('hidden'), 2400);
+    clearTimeout(toastT); toastT = setTimeout(() => el.classList.add('hidden'), ms || 2400);
   }
 
   function welcome(again) {
@@ -606,6 +606,7 @@
     return { owned: S.owned, learn: { brass: L.brass, drums: L.drums }, feature: S.show[i].feature, soft };
   }
   function watchPart(i) {
+    coachStep(0);
     Music.stop(); Music.ensure();
     const from = selPart;
     selPart = i;
@@ -728,6 +729,69 @@
     $('#btnLater').onclick = () => closeSheet();
   }
 
+  // ---- first steps: a spotlight and a bubble for a new corps ----
+  // Watch the opener, practice, perform, buy a trumpet, change the show. Each step lights up
+  // what to press (everything else still works) and goes away once it's done; if the
+  // step's button is on another tab, it points at that tab first. S.coach counts the steps
+  // done; saves from before this, with a show already performed, skip it.
+  const COACH = [
+    { tab: 'show', sel: '.listen[data-i="0"]', tabText: () => 'Your show is on the <b>Show</b> tab.',
+      text: () => 'This is your show: four parts, each with its own music and drill shape. <b>Watch and listen</b> to the opener.' },
+    { tab: 'practice', sel: '.practice', tabText: () => 'Now open <b>Practice</b>.',
+      text: () => { const n = M.SPRING + S.extras.bus; return `<b>Practice!</b> Tap any of these: each one helps every part of the show. Use them all before the show, they don't carry over. (${n - S.practices} of ${n} done)`; },
+      done: () => S.practices <= 0 || S.showNo > 0 },
+    { sel: '#go', text: () => 'Ready? <b>Perform</b> your first show. The judges\' score becomes your points.', done: () => S.showNo > 0 },
+    { tab: 'shop', sel: '[data-buy="kind"][data-id="trumpet"]', tabText: () => `You have <b>⭐ ${S.points}</b> to spend. Open the <b>Shop</b>.`,
+      text: () => '<b>Buy another trumpet</b>: a bigger corps makes a bigger sound. New members need some practice to learn the show.',
+      done: () => M.counts(S).total > 6 },
+    { tab: 'show', sel: '.part[data-i="0"]', tabText: () => 'Back to the <b>Show</b> tab.',
+      text: () => 'Make the show yours: change the <b>music</b>, the <b>drill</b> or <b>who shows off</b> in any part. Music and drill shapes you buy in the Shop show up here.' },
+  ];
+  const COACH_DONE = COACH.length;
+  let coachKey = '';
+  function coachStep(n) { // a step done by doing something (watching, changing the show)
+    if (S && S.coach === n) { S.coach++; coachCheck(n); }
+  }
+  function coachCheck(was) {
+    if (S.coach == null) S.coach = S.showNo > 0 || S.season > 1 || S.earned > 0 ? COACH_DONE : 0;
+    if (was == null) was = S.coach;
+    while (S.coach < COACH_DONE && COACH[S.coach].done && COACH[S.coach].done()) S.coach++;
+    if (S.coach >= COACH_DONE && was < COACH_DONE) { toast("<b>That's the idea!</b> Practice, perform, spend the judges' points, and keep making the show better.", 6000); save(); }
+  }
+  function updateCoach() {
+    const box = $('#coach');
+    if (!S || !loadedOk) { box.classList.add('hidden'); return; }
+    coachCheck();
+    const step = COACH[S.coach];
+    const busy = !step || !sheet.classList.contains('hidden') || document.body.classList.contains('performing') || anim;
+    const onTab = step && (!step.tab || step.tab === tab);
+    const el = busy ? null : $(onTab ? step.sel : `.tabs button[data-tab="${step.tab}"]`);
+    if (!el || el.offsetParent === null) { box.classList.add('hidden'); coachKey = ''; return; }
+    const key = S.coach + (onTab ? 'in' : 'tab');
+    if (key !== coachKey) {
+      coachKey = key;
+      if (onTab && step.sel !== '#go') el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const b = $('.coach-bubble'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+    }
+    const r0 = el.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+    if (r0.bottom < 0 || r0.top > vh) { box.classList.add('hidden'); return; }
+    box.classList.remove('hidden');
+    const r = { x: r0.left - 4, y: r0.top - 4, w: r0.width + 8, h: r0.height + 8 };
+    Object.assign($('.coach-spot').style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+    const html = onTab ? step.text() : step.tabText();
+    const t = $('#coachText'); if (t.innerHTML !== html) t.innerHTML = html;
+    // the bubble goes below the spot if there's room, else above, and stays on screen
+    const bub = $('.coach-bubble'), bw = bub.offsetWidth, bh = bub.offsetHeight;
+    const below = r.y + r.h + 14 + bh < vh - 8 || r.y - bh - 14 < 8;
+    const bx = Math.max(8, Math.min(vw - bw - 8, r.x + r.w / 2 - bw / 2));
+    const by = below ? Math.min(vh - bh - 8, r.y + r.h + 14) : r.y - bh - 14;
+    bub.style.left = `${bx}px`; bub.style.top = `${by}px`;
+    bub.classList.toggle('above', !below);
+    bub.style.setProperty('--ax', `${Math.max(16, Math.min(bw - 16, r.x + r.w / 2 - bx))}px`);
+  }
+  $('#coachSkip').onclick = () => { S.coach = COACH_DONE; $('#coach').classList.add('hidden'); save(); };
+  setInterval(updateCoach, 150);
+
   // ---- events ----
   document.addEventListener('click', async e => {
     const el = e.target.closest('button, a');
@@ -772,6 +836,7 @@
     if (M.changeCost(S, i, f) && !(await ask(`The corps has been practicing ${PART_NAMES[i].toLowerCase()}. Changing its ${f === 'piece' ? 'music' : 'drill'} means learning that part over again. Change it?`, 'Change it', 'Keep it'))) { el.value = S.show[i][f]; return; }
     M.setPart(S, i, f, v);
     selPart = i;
+    coachStep(4);
     render();
   });
   sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
