@@ -4,7 +4,7 @@
 
 | Path | What | Files |
 |---|---|---|
-| `/` | Home page with a card for each game | `index.html`, `social.png` (link preview, from `tools/social.html`), `owl.svg` |
+| `/` | Home page with a card for each game, and a GitHub icon (header) and footer link to this repo | `index.html`, `social.png` (link preview, from `tools/social.html`), `owl.svg` |
 | `/click/` | Owl Clicker | `click/` |
 | `/parade/` | Owlet Parade | `parade/` |
 | `/perch/` | Perch | `perch/` |
