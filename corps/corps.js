@@ -390,6 +390,7 @@
     if (!V || !W) { requestAnimationFrame(frame); return; }
     const now = Music.now(), t = performance.now() / 1000;
     let part = selPart, hp = 0, tp = 1, from = null, beat = null, cheer = 0;
+    document.body.classList.toggle('watching', !!anim && !anim.show);
     if (anim) {
       const lt = now - anim.start;
       let k = anim.parts.findIndex(p => lt < p.t0 + p.dur);
@@ -614,6 +615,9 @@
     const t0 = Music.now() + 0.15;
     const dur = Music.play(S.show[i].piece, P, partOpts(i), t0);
     anim = { start: t0, parts: [{ i, t0: 0, dur, beat: 60 / P.tempo }], end: dur + 0.3, fromPart: from !== i ? from : null };
+    $('#hudTitle').textContent = `${PART_NAMES[i]}: ${P.name}`;
+    $('#skip').textContent = 'Skip ⏭';
+    document.body.classList.add('watching');
     document.querySelectorAll('.part').forEach(el => el.classList.toggle('sel', +el.dataset.i === selPart));
   }
   function listenPiece(id) {
@@ -646,6 +650,7 @@
     save();
     document.body.classList.add('performing');
     $('#hudTitle').textContent = `${S.name} at ${venue}`;
+    $('#skip').textContent = 'Skip to the scores ⏭';
     hudParts = null;
     let t = 0;
     const parts = S.show.map((p, i) => {
@@ -690,6 +695,7 @@
     else seekShow(lt - P[k].t0 > 2 || k === 0 ? P[k].t0 : P[k - 1].t0);
   }
   function skipShow() {
+    if (anim && !anim.show) { Music.stop(); anim = null; document.body.classList.remove('watching'); return; }
     if (!anim || !anim.show) return;
     const done = anim.done;
     Music.stop(); clearTimeout(cheerT); anim = null;
