@@ -441,6 +441,7 @@
   const views = { show: renderShow, practice: renderPractice, shop: renderShop, season: renderSeason };
   function render() {
     $('#points').textContent = S.points;
+    showTotal();
     $('#seasonLine').innerHTML = statusLine();
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     $('#panel').innerHTML = views[tab]();
@@ -448,6 +449,20 @@
     if (S.showNo >= M.SHOWS) go.innerHTML = '🏆 See how the season ended';
     else go.innerHTML = `🎺 Perform at ${esc(M.venue(S, S.showNo))} <small>${S.showNo === M.SHOWS - 1 ? 'points count double' : `show ${S.showNo + 1} of ${M.SHOWS}`}</small>`;
     save();
+  }
+  // the total earned, in the header: the one number to compare corps by. A new show's points float up from it.
+  let lastTotal = null, lastTotalS = null;
+  function showTotal() {
+    const v = S.earned;
+    $('#total').textContent = v.toLocaleString('en-US');
+    const d = lastTotalS === S && lastTotal != null ? v - lastTotal : 0;
+    lastTotal = v; lastTotalS = S;
+    if (d <= 0) return;
+    const el = document.createElement('span');
+    el.className = 'delta';
+    el.textContent = `+${d}`;
+    $('#totalChip').appendChild(el);
+    setTimeout(() => el.remove(), 1600);
   }
   function statusLine() {
     const C = M.CLASSES[S.cls].name;
@@ -804,6 +819,7 @@
     if (!el) return;
     Music.ensure();
     if (el.dataset.tab) { tab = el.dataset.tab; render(); return; }
+    if (el.id === 'totalChip') { if (!document.body.classList.contains('performing')) { tab = 'season'; render(); } return; }
     if (el.id === 'go') { goShow(); return; }
     if (el.id === 'skip') { skipShow(); return; }
     if (el.dataset.k != null && el.closest('#hudSongs')) { seekShow(anim ? anim.parts[+el.dataset.k].t0 : 0); return; }

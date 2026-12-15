@@ -35,13 +35,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="corps.css?v=4">
+<link rel="stylesheet" href="corps.css?v=6">
 </head>
 <body>
 <div id="app">
   <header class="top">
     <a class="home" id="titleLink" href="./" title="Reload"><img src="icon.svg" alt=""><span>Drum &amp; Hoot <em>Corps Internatowl</em></span></a>
-    <span class="chip" title="Points"><i>⭐</i><b id="points">0</b></span>
+    <button class="chip score" id="totalChip" type="button" title="All the points your corps has earned, every season: the number to compare corps by"><small>Total earned</small><span><i>🏆</i><b id="total">0</b></span></button>
+    <span class="chip pts" title="Points to spend"><small>Points</small><span><i>⭐</i><b id="points">0</b></span></span>
     <button id="btnMute" class="icon" aria-label="Mute sound">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
     </button>
@@ -84,7 +85,7 @@
 
 <script src="model.js?v=2"></script>
 <script src="music.js?v=2"></script>
-<script src="corps.js?v=5"></script>
+<script src="corps.js?v=6"></script>
 <script src="../defense/js/inapp.js?v=1"></script>
 </body>
 </html>
