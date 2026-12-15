@@ -99,7 +99,7 @@ Owl Clicker's own `click.js` and `click.css` have their own `?v=N` in `click/ind
 
 **Pacing.** `node corps/tools/sim.js [seasons] [runs]` plays seasons with a greedy player (best show design, buying the best score per point, practicing whatever helps most) and prints class, place and scores per season. With the current numbers it usually leaves Fledgling Class after season 2, Flight Class after season 5, and wins World Class around season 10.
 
-**The header** shows **Total earned** (every point the judges have ever given the corps, `S.earned`, which spending never lowers: the number to compare corps by; a show's points float up from it, and tapping it opens the Season tab) next to **Points** to spend. On narrow phones the title drops its second line to make room.
+**The header** shows **Total earned** (every point the judges have ever given the corps, `S.earned`, which spending never lowers: the number to compare corps by; a show's points float up from it, and tapping it opens the Season tab) next to **Points** to spend. On narrow phones the title drops its second line to make room. The points to spend also sit in a small badge on the corner of the **Shop** tab button, so they stay in view in the sticky tab bar while you scroll the shop.
 
 The save is `localStorage` `owlcorps.v1`, with a backup (`owlcorps.v1.backup`) that only moves forward by points earned; mute is `owlcorps.muted`. A judged show is saved before it's played, and its sheet shows on the next visit if the page was closed mid-show. Tapping the title reloads. `?social` draws the link preview (`social.png`, captured at 1200×630 with headless Chrome): the full corps in the owl face, never saved. `window.owlcorps` exposes the state for testing.
 

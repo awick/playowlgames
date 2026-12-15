@@ -441,6 +441,7 @@
   const views = { show: renderShow, practice: renderPractice, shop: renderShop, season: renderSeason };
   function render() {
     $('#points').textContent = S.points;
+    $('#shopPts').textContent = `⭐ ${S.points}`; // on the Shop tab button too, so it stays in view while you shop
     showTotal();
     $('#seasonLine').innerHTML = statusLine();
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
