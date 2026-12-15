@@ -1,6 +1,6 @@
 # Owl Games
 
-[playowlgames.com](https://playowlgames.com/): a home page for the owl games, and Owl Clicker, Drum & Hoot Corps Internatowl, Owlet Parade, Perch, Moonlight Swoop, Hootenanny, Night Watch, Haywire, Wise Owl, Owl Solitaire, Talkie and Whisker Woods. Plain HTML, CSS and JavaScript with no build step.
+[playowlgames.com](https://playowlgames.com/): a home page for the owl games, and Owl Clicker, Drum & Hoot Corps Internatowl, Owlet Parade, Perch, Moonlight Swoop, Hootenanny, Night Watch, Haywire, Wise Owl, Owl Solitaire, Talkie and Whisker Woods. Plain HTML, CSS and JavaScript with no build step. The games (code, art and music) are AI-generated, and the home page says so in its first line and in its search and link-preview text.
 
 | Path | What | Files |
 |---|---|---|
