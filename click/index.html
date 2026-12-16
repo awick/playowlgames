@@ -32,14 +32,14 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="../defense/og.css?v=2">
 <link rel="stylesheet" href="click.css?v=18">
 </head>
 <body>
 <div id="app">
   <header class="top">
-    <a class="brand" href="./"><img src="../defense/owl.svg" alt="">Owl Clicker</a>
+    <div class="og"><a class="og-home" id="gamesLink" href="../" title="All owl games" aria-label="All owl games"><i aria-hidden="true">‹</i><img src="../defense/owl.svg" alt=""></a><a class="og-game" href="./" title="Reload Owl Clicker">Owl Clicker</a></div>
     <nav>
-      <a class="play-td" id="gamesLink" href="../"><span class="wide">Play </span>Owl Games</a>
       <button id="btnMute" class="icon-btn" aria-label="Mute sound">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
       </button>
@@ -225,5 +225,6 @@
 <script src="../defense/js/render.js?v=41"></script>
 <script src="click.js?v=33"></script>
 <script src="../defense/js/inapp.js?v=1"></script>
+<script src="../defense/js/og.js?v=1"></script>
 </body>
 </html>

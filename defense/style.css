@@ -124,8 +124,7 @@ kbd {
   text-transform: uppercase;
   color: var(--muted);
 }
-.brand { display: flex; flex-direction: column; gap: 2px; }
-.brand h1 { margin: 0; font-size: 22px; letter-spacing: 0.02em; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.brand { display: flex; flex-direction: column; gap: 4px; }
 
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .stat { background: var(--panel2); border-radius: 8px; padding: 6px 10px; }

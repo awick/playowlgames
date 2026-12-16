@@ -936,10 +936,9 @@
   // ---- sound button --------------------------------------------------------------------------------
   function showMute() { const b = $('#btnMute'); b.classList.toggle('muted', sfx.muted); b.setAttribute('aria-label', sfx.muted ? 'Turn sound on' : 'Mute sound'); }
   // The title reloads the page, like Owl Clicker's (a home-screen app has no reload button).
-  $('#titleLink').onclick = e => {
-    if (run && run.i > 0 && !confirm('Reload now? This game stops, but you keep the feathers you have earned.')) { e.preventDefault(); return; }
-    save();
-  };
+  // Mid-game, the shared header (../defense/js/og.js) asks before the title or the owl button leaves.
+  window.ogBusy = () => run && run.i > 0 && 'Leave now? This game stops, but you keep the feathers you have earned.';
+  $('#titleLink').onclick = () => save();
   $('#btnMute').onclick = () => { sfx.setMuted(!sfx.muted); showMute(); if (!sfx.muted) sfx.key(); };
   showMute();
 

@@ -33,9 +33,7 @@ button:disabled { cursor: default; }
   padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
 }
 .top { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
-.home { display: flex; align-items: center; gap: 8px; color: var(--gold); text-decoration: none; font-size: 21px; font-weight: 900; line-height: 1.1; margin-right: auto; min-width: 0; }
-.home img { width: 34px; height: 34px; border-radius: 9px; flex: none; }
-.home em { font-style: normal; color: var(--text); font-weight: 800; }
+.top .og { margin-right: auto; } /* the shared Owl Games header (../defense/og.css) */
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); font-size: 19px; white-space: nowrap; }
 .chip i { font-style: normal; }
 .chip b { color: var(--gold); font-variant-numeric: tabular-nums; }
@@ -192,8 +190,6 @@ h3 { margin: 18px 4px 8px; font-size: 19px; font-weight: 900; }
 
 @media (max-width: 640px) {
   body { font-size: 16px; }
-  .home { font-size: 17px; }
-  .home em { display: block; font-size: 13px; }
   #field { aspect-ratio: 4 / 3; }
   .tabs button { font-size: 14px; padding: 10px 2px; }
   .go { font-size: 17px; padding: 10px 14px; }
@@ -244,9 +240,6 @@ body.social #field { width: 100vw; height: 100vh; aspect-ratio: auto; }
 /* narrow phones: room for the two score boxes in the header */
 @media (max-width: 430px) {
   .top { gap: 6px; }
-  .home { font-size: 16px; }
-  .home em { display: none; }
-  .home img { width: 30px; height: 30px; }
   .chip.score, .chip.pts { padding: 3px 9px 4px; font-size: 16px; }
   .chip.score small, .chip.pts small { font-size: 9.5px; }
 }

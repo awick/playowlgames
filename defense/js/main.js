@@ -136,6 +136,8 @@
   $('#btnMenu').onclick = openMenu;
   // owldefensegame.com/ is this game, so the other owl games are on playowlgames.com.
   if (location.hostname.endsWith('owldefensegame.com')) $('#gamesLink').href = 'https://playowlgames.com/';
+  // the shared header (js/og.js) asks before leaving a game that has started
+  window.ogBusy = () => !!game && game.wave > 0 && game.state !== 'won' && game.state !== 'lost';
 
   // ---- game lifecycle -----------------------------------------------------
   function newGame() {

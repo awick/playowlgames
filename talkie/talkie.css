@@ -50,8 +50,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
   padding: 8px 12px;
   border-bottom: 1px solid var(--line);
 }
-.home { display: flex; align-items: center; gap: 8px; color: var(--muted); text-decoration: none; font: 600 14px/1 "IBM Plex Mono", ui-monospace, Menlo, monospace; }
-.home img { width: 28px; height: 28px; }
 .chip { padding: 4px 10px; border-radius: 99px; background: var(--panel); color: var(--gold); font-weight: 800; }
 .scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 16px 40px; }
 .scroll > * { max-width: 640px; margin-left: auto; margin-right: auto; }

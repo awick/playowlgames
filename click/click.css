@@ -46,18 +46,7 @@ button { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
-.brand { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 800; color: var(--text); text-decoration: none; }
-.brand img { width: 28px; height: 28px; }
 .top nav { display: flex; align-items: center; gap: 8px; }
-.play-td {
-  color: var(--accent);
-  text-decoration: none;
-  font-weight: 600;
-  padding: 6px 10px;
-  border: 1px solid rgba(45, 212, 191, 0.4);
-  border-radius: 8px;
-}
-.play-td:hover { background: rgba(45, 212, 191, 0.1); }
 #btnStats {
   display: grid; place-items: center;
   width: 36px; height: 34px;
@@ -80,7 +69,6 @@ button { font: inherit; color: inherit; }
 #btnMute.muted .off { display: inline; }
 #btnMute.muted svg { stroke: var(--muted); }
 #btnMute.muted .spk { fill: var(--muted); }
-@media (max-width: 400px) { .play-td .wide { display: none; } }
 #btnStats svg { width: 20px; height: 20px; fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; }
 
 /* ---- the owl's field ---- */
@@ -489,7 +477,6 @@ body.ending .ticker { pointer-events: none; }
     grid-template-areas: "top" "scene" "shop";
   }
   #shop { border-left: 0; border-top: 1px solid var(--line); }
-  .play-td { padding: 5px 8px; font-size: 13px; }
   /* keep the flock in view: just the three cheapest upgrades, names only */
   .upgrades > :nth-child(n+4) { display: none; }
   .upgrade .desc { display: none; }
@@ -503,8 +490,6 @@ body.ending .ticker { pointer-events: none; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
   .top { padding: 4px 12px; }
-  .brand { font-size: 16px; }
-  .brand img { width: 22px; height: 22px; }
   .counter { top: 28px; }
   .ach-pop { bottom: 6px; padding: 4px 10px; }
   .toast { top: 92px; }

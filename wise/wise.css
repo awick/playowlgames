@@ -39,8 +39,6 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
 }
 .top { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
-.home { display: flex; align-items: center; gap: 8px; color: var(--gold); text-decoration: none; font-size: 21px; font-weight: 900; white-space: nowrap; }
-.home img { width: 32px; height: 32px; border-radius: 9px; }
 .more-games { margin: 22px 0 0; text-align: center; }
 .more-games a { color: var(--muted); font-size: 17px; }
 .chips { display: flex; gap: 8px; margin-left: auto; }
@@ -257,13 +255,10 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 
 @media (max-width: 400px) {
   .top { gap: 6px; }
-  .home { font-size: 18px; gap: 6px; }
-  .home img { width: 28px; height: 28px; }
   .chips { gap: 5px; }
   .chip { padding: 4px 9px; gap: 4px; font-size: 16px; }
   .top .icon { width: 40px; height: 40px; }
 }
-@media (max-width: 345px) { .home span { display: none; } }
 /* small phones (and the small outer screen of a folding phone) */
 @media (max-width: 420px), (max-height: 700px) {
   .sheet { padding: 10px; }
