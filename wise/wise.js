@@ -554,7 +554,7 @@
     const lo = tries.reduce((a, t, i) => (t.ms < tries[a].ms ? i : a), 0), label = new Set([0, ...(lo < n - 1 ? [lo] : [])]); // the next bar has its own
     const bars = tries.map((t, i) => {
       const x = 8 + i * slot + (slot - bw) / 2, y = base - h(t.ms);
-      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${(base - y).toFixed(1)}" rx="4" fill="${t.ok ? '#22c55e' : '#f59e0b'}"/>` +
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${(base - y).toFixed(1)}" rx="4" fill="${t.ok ? '#22c55e' : '#ea580c'}"/>` +
         (label.has(i) ? `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="#374151">${secs(t.ms / 1000)}</text>` : '');
     }).join('');
     const tx = i => (8 + i * slot + slot / 2).toFixed(1), nx = 8 + n * slot + (slot - bw) / 2, ny = base - h(nextMs);
@@ -563,7 +563,7 @@
     return `<div class="eyes-chart"><svg viewBox="0 0 ${W} 138" role="img" aria-label="How long each flash lasted this round">
       <line x1="6" y1="${base}" x2="${W - 6}" y2="${base}" stroke="#cbd5e1" stroke-width="2"/>${bars}${next}
       <text x="${tx(0)}" y="134" text-anchor="middle" font-size="12" fill="#6b7280">1st</text><text x="${tx(n - 1)}" y="134" text-anchor="middle" font-size="12" fill="#6b7280">${n}th</text><text x="${tx(n)}" y="134" text-anchor="middle" font-size="12" font-weight="800" fill="#374151">next</text></svg>
-      <p><span class="dot" style="background:#22c55e"></span>both right <span class="dot" style="background:#f59e0b"></span>a miss <span class="dot next"></span>next time</p>
+      <p><span class="dot" style="background:#22c55e"></span>both right <span class="dot" style="background:#ea580c"></span>a miss <span class="dot next"></span>next time</p>
       <p>Each bar is one flash, in seconds: the shorter the bar, the quicker the flash. A right answer makes the next flash shorter, and a miss makes it longer.</p></div>`;
   }
   IMPL.eyes = run => {
