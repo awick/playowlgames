@@ -619,11 +619,30 @@
     const s = view.toScreen(g.cx(o), g.cy(o));
     return s.x > -20 && s.y > -20 && s.x < view.w + 20 && s.y < view.h - HUD + 20;
   }
+  // trackpads send small pixel steps (Chrome and Safari: wheelDeltaY is -3 x deltaY);
+  // wheels send notches (wheelDeltaY in 120s, or deltaMode in lines)
+  const wheel = { pad: null, at: -1e9 };
+  const isPad = e => {
+    if (e.deltaMode !== 0) return false;
+    if (e.wheelDeltaY) return e.wheelDeltaY % 120 !== 0 && e.wheelDeltaY === -3 * e.deltaY;
+    return Math.abs(e.deltaY) < 50;
+  };
   cv.addEventListener('wheel', e => {
     if (!g) return;
     e.preventDefault();
+    // a trackpad: two fingers move the map and a pinch (which comes with ctrlKey) zooms.
+    // A mouse wheel zooms. Decided at the start of each gesture and kept until a pause.
+    if (e.timeStamp - wheel.at > 250) wheel.pad = null;
+    wheel.at = e.timeStamp;
+    if (e.deltaX !== 0) wheel.pad = true; // wheels don't go sideways
+    else if (wheel.pad == null && !e.ctrlKey) wheel.pad = isPad(e);
+    if (wheel.pad && !e.ctrlKey) {
+      view.cam.x += e.deltaX / view.cam.z; view.cam.y += e.deltaY / view.cam.z;
+      view.clamp(HUD);
+      return;
+    }
     const m = local(e), before = view.toWorld(m.x, m.y);
-    view.cam.z = Math.max(0.55, Math.min(1.6, view.cam.z * Math.exp(-e.deltaY * 0.0015)));
+    view.cam.z = Math.max(0.55, Math.min(1.6, view.cam.z * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))));
     view.cam.x = before.x * TS - m.x / view.cam.z; view.cam.y = before.y * TS - m.y / view.cam.z;
   }, { passive: false });
 
@@ -646,8 +665,11 @@
 
   // ---- keys --------------------------------------------------------------------------------
   const blocked = () => !!document.querySelector('dialog[open]');
+  // the game keeps going behind the tech tree; other dialogs pause it
+  const stopped = () => !!document.querySelector('dialog[open]:not(#dlgTech)');
   let groupTap = { n: -1, t: 0 };
   window.addEventListener('keydown', e => {
+    if (g && $('dlgTech').open && e.key.toLowerCase() === 'k') { $('dlgTech').close(); return; }
     if (!g || blocked()) return;
     const k = e.key.toLowerCase();
     if (k.startsWith('arrow')) { ui.keys[k] = true; e.preventDefault(); return; }
@@ -711,7 +733,7 @@
     last = now;
     if (g) {
       pan(real);
-      if (running && !paused && !blocked() && $('overlay').classList.contains('hidden')) {
+      if (running && !paused && !stopped() && $('overlay').classList.contains('hidden')) {
         acc += real * settings.speed;
         const STEP = 1 / 30;
         let n = 0;
