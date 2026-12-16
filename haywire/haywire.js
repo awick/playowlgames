@@ -971,6 +971,7 @@
     else if (RIGHT.includes(ev.key)) keys.right = false;
   });
   $('#btnGo').addEventListener('click', () => { audio.unlock(); if (goAction) goAction(); });
+  window.ogPause = () => pause(true); // the ? help in the header (../defense/js/og.js)
   $('#btnPause').addEventListener('click', () => { if (mode === 'play') pause(true); else if (mode === 'pause') resume(); });
   $('#btnMute').addEventListener('click', () => { audio.setMuted(!audio.muted); updateMuteBtn(); audio.unlock(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });

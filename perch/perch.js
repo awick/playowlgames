@@ -657,6 +657,7 @@
   $('#btnPause').addEventListener('click', () => pause(mode === 'play'));
   $('#btnMute').addEventListener('click', () => { sfx.setMuted(!sfx.muted); updateMuteBtn(); if (!sfx.muted) sfx.unlock(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+  window.ogPause = () => pause(true); // the ? help in the header (../defense/js/og.js)
   if (window.matchMedia && matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
   window.addEventListener('resize', fit);
 

@@ -35,13 +35,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../defense/og.css?v=2">
+<link rel="stylesheet" href="../defense/og.css?v=4">
 <link rel="stylesheet" href="perch.css?v=1">
 </head>
 <body>
 <div id="app">
   <header class="top mono">
-    <div class="og og-tight"><a class="og-home" href="../" title="All owl games" aria-label="All owl games"><i aria-hidden="true">‹</i><img src="../defense/owl.svg" alt=""></a><a class="og-game" href="./" title="Reload Perch">Perch</a></div>
+    <div class="og og-tight"><a class="og-home" href="../" title="All owl games" aria-label="All owl games"><i aria-hidden="true">‹</i><img src="../defense/owl.svg" alt=""></a><button class="og-help" type="button" title="How to play" aria-label="How to play">?</button><a class="og-game" href="./" title="Reload Perch">Perch</a></div>
     <div class="stats">
       <span id="lives" class="lives" aria-label="3 lives left"><img src="../owl.svg" alt=""><img src="../owl.svg" alt=""><img src="../owl.svg" alt=""></span>
       <span><b id="height">0.0</b> m</span>
@@ -69,11 +69,29 @@
     </div>
   </main>
 </div>
+<template id="ogHelp">
+  <h2>How to play Perch</h2>
+  <p>Stack owls as high as you can on the old fence post without the pile toppling.</p>
+  <h3>Dropping</h3>
+  <p>Owls swoop back and forth one at a time. Click, tap or press Space to drop the one flying. It keeps the speed it was flying at as it falls, so let go a little early.</p>
+  <h3>Scoring</h3>
+  <ul>
+    <li>Each owl that stays on the pile is a point, counted once the pile settles.</li>
+    <li>Land right on the middle of the owl below for a <b>perfect perch</b>: +2, and +3, +4, +5 if you keep it up. It also steadies the whole pile.</li>
+    <li>A falling owl that flies through a firefly gets +1.</li>
+  </ul>
+  <h3>Lives</h3>
+  <p>An owl that falls off costs a life, and you have 3. Owls that tumble off together cost just one. While you're missing one, a golden feather turns up just above the pile now and then. Drop an owl through it to win the life back.</p>
+  <h3>Getting harder</h3>
+  <p>Owls fly faster as the pile grows. Wide barn owls and tall horned owls join in. After the first ten owls, about half come with a gust of wind, shown at the top left, which pushes the owl as it falls.</p>
+  <p>Your best height is shown as a dashed line.</p>
+  <p class="mouse-only">P or Esc pauses. M mutes.</p>
+</template>
 <script src="../defense/js/data.js?v=41"></script>
 <script src="../defense/js/render.js?v=41"></script>
 <script src="physics.js?v=1"></script>
-<script src="perch.js?v=5"></script>
+<script src="perch.js?v=6"></script>
 <script src="../defense/js/inapp.js?v=1"></script>
-<script src="../defense/js/og.js?v=1"></script>
+<script src="../defense/js/og.js?v=3"></script>
 </body>
 </html>

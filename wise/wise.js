@@ -8,6 +8,8 @@
 // Right answers earn feathers: they level up the owl and buy decorations for its tree.
 (() => {
   'use strict';
+  // the timer for answers and games: stops while the ? help is open (../defense/js/og.js)
+  const clock = () => performance.now() - (window.ogHeld ? window.ogHeld() : 0);
   const $ = s => document.querySelector(s);
   const KEY = 'wiseowl.v1', BACKUP_KEY = 'wiseowl.v1.backup', MUTE_KEY = 'wiseowl.muted';
   const rnd = n => Math.floor(Math.random() * n);
@@ -327,7 +329,7 @@
   function startGame(id) {
     rollDay();
     const g = GAMES[id];
-    run = { id, i: 0, n: 1, combo: 0, bestCombo: 0, earned: 0, right: 0, times: [], t0: performance.now(), level0: levelOf(state.xp).L, live: true };
+    run = { id, i: 0, n: 1, combo: 0, bestCombo: 0, earned: 0, right: 0, times: [], t0: clock(), level0: levelOf(state.xp).L, live: true };
     document.documentElement.style.setProperty('--c', g.color);
     $('#home').classList.add('hidden'); $('#play').classList.remove('hidden');
     scrollTo(0, 0);
@@ -477,7 +479,7 @@
       const q = qs[run.i];
       ans = q[1]; typed = '';
       $('#q').textContent = q[0]; $('#a').innerHTML = '&nbsp;'; $('#hint').textContent = '';
-      card.className = 'prompt-card'; tq = performance.now(); busy = false; setProgress();
+      card.className = 'prompt-card'; tq = clock(); busy = false; setProgress();
     }
     function press(k) {
       if (busy || !run.live) return;
@@ -490,7 +492,7 @@
     }
     function check() {
       busy = true;
-      const ms = performance.now() - tq;
+      const ms = clock() - tq;
       run.times.push(ms / 1000);
       if (Number(typed) === ans) {
         run.right++; card.className = 'prompt-card good';
@@ -704,7 +706,7 @@
         <div class="tiles" id="tiles">${tiles.map((c, i) => `<button class="tile" data-i="${i}" data-c="${c}">${c}</button>`).join('')}</div>
         <button class="link-btn" id="btnHint">Show me a letter</button>`;
       drawSlots();
-      tw = performance.now();
+      tw = clock();
       $('#tiles').addEventListener('pointerdown', e => { const b = e.target.closest('.tile'); if (b && !b.classList.contains('used')) { e.preventDefault(); tryLetter(b); } });
       $('#btnHint').onclick = () => { hints++; fillNext(); };
     }
@@ -733,7 +735,7 @@
       }
     }
     function solved() {
-      const secs = (performance.now() - tw) / 1000;
+      const secs = (clock() - tw) / 1000;
       run.times.push(secs);
       const card = $('#card');
       card.className = 'prompt-card good';
@@ -779,7 +781,7 @@
           a.classList.add('matched'); b.classList.add('matched');
           run.right++; run.i++; reward(b, 10); setProgress();
           if (run.i >= run.n) {
-            const secs = (performance.now() - run.t0) / 1000;
+            const secs = (clock() - run.t0) / 1000;
             const memo = slips ? `🧠 ${slips === 1 ? 'Once' : `${slips} times`} you had already seen the match but picked another card.` : '🧠 Every time you had already seen the match, you found it.';
             setTimeout(() => finish({ value: secs, right: run.n, of: run.n, stageUp: slips <= Math.floor(np / 5) && secs <= np * 7, stageDown: slips > np * 0.6, extra: [`${turns} turns`],
               cheer: !slips ? 'Perfect memory!' : slips <= np / 5 ? 'Well done!' : 'Nice practice!', tip: memo }), 600);

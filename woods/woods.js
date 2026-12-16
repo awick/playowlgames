@@ -1428,6 +1428,8 @@
   window.addEventListener('keyup', e => { const k = KEYMAP[e.key]; if (k) press(k, false); });
   window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
   document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && G && G.state === 'play' && !api.manual) showCard('pause'); });
+  // the header's ? (../defense/js/og.js) pauses before showing How to play
+  window.ogPause = () => { if (mode === 'play' && G && G.state !== 'won' && G.state !== 'over') showCard('pause'); };
 
   // touch: ◀ ▶ under the left thumb, ▲ ▼ under the right; slide between them without lifting
   const touches = new Map();

@@ -706,6 +706,7 @@
   }
   $('#btnPlay').onclick = () => { sfx.unlock(); start(); };
   $('#btnPause').onclick = togglePause;
+  window.ogPause = () => { if (mode === 'play' || mode === 'dawn') togglePause(); }; // the ? help in the header (../defense/js/og.js)
   $('#btnMute').onclick = () => { sfx.setMuted(!sfx.muted); updateMuteBtn(); if (!sfx.muted) sfx.unlock(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && (mode === 'play' || mode === 'dawn')) togglePause(); });
   window.addEventListener('resize', () => { if (mode === 'start') newRun(); else fit(); });

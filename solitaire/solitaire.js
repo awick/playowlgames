@@ -346,7 +346,7 @@
   let lastTick = performance.now();
   setInterval(() => {
     const now = performance.now();
-    if (G && G.moves > 0 && !G.done && !document.hidden && !busy) {
+    if (G && G.moves > 0 && !G.done && !document.hidden && !busy && !document.querySelector('.og-dlg[open]')) { // the clock stops while the ? help is open
       G.ms += now - lastTick;
       $('#time').textContent = fmtTime(G.ms);
     }

@@ -269,6 +269,7 @@
   $('#guide').addEventListener('click', e => { if (e.target.id === 'guide') closeGuide(); });
   $('#btnHowto').onclick = openGuide;
   $('#btnHelp').onclick = openGuide;
+  window.ogHelp = openGuide; // the ? in the shared header (og.js)
   $('#btnSound').onclick = toggleSound;
 
   $('#btnWave').onclick = sendWave;

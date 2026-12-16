@@ -35,13 +35,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../defense/og.css?v=2">
+<link rel="stylesheet" href="../defense/og.css?v=4">
 <link rel="stylesheet" href="watch.css?v=1">
 </head>
 <body>
 <div id="app">
   <header class="top mono">
-    <div class="og"><a class="og-home" href="../" title="All owl games" aria-label="All owl games"><i aria-hidden="true">‹</i><img src="../defense/owl.svg" alt=""></a><a class="og-game" href="./" title="Reload Night Watch">Night Watch</a></div>
+    <div class="og"><a class="og-home" href="../" title="All owl games" aria-label="All owl games"><i aria-hidden="true">‹</i><img src="../defense/owl.svg" alt=""></a><button class="og-help" type="button" title="How to play" aria-label="How to play">?</button><a class="og-game" href="./" title="Reload Night Watch">Night Watch</a></div>
     <div class="stats">
       <span>wave <b id="wave">1</b></span>
       <span><b id="score">0</b> score</span>
@@ -68,10 +68,35 @@
     </div>
   </main>
 </div>
+<template id="ogHelp">
+  <h2>How to play Night Watch</h2>
+  <p>The owl keeps watch from the barn roof. Hoot down every moth, beetle and bat to clear the wave, then the next one comes.</p>
+  <h3>Moving</h3>
+  <p>On a computer, ← → (or A D) to move and Space to hoot, or drag with the mouse. On a phone, drag anywhere. The owl moves as far as your finger does, and hoots while you hold. She can have two hoots in the air at a time.</p>
+  <h3>The sky</h3>
+  <ul>
+    <li>Bats take two hits.</li>
+    <li>Some peel off and dive at the owl. Hitting one while it dives is worth more.</li>
+    <li>The hay bales block shots from both sides, but they get chipped away. They're rebuilt each wave.</li>
+    <li>Every fifth wave the Luna Queen comes, with a health bar.</li>
+  </ul>
+  <h3>Firefly jars</h3>
+  <p>The golden moth that crosses the top now and then is worth 300 to 1,000 points and drops a jar. Bats sometimes drop one too. Catch it with the owl:</p>
+  <ul>
+    <li><b style="color:#fde047">3</b> triple hoot for 12 seconds</li>
+    <li><b style="color:#fb923c">»</b> quick hoots (faster, and more at a time) for 12 seconds</li>
+    <li><b style="color:#7dd3fc">o</b> a feather shield that takes one hit</li>
+  </ul>
+  <h3>Screech</h3>
+  <p>Each critter you hoot down fills the screech ring on the roof, bottom right. When it's full, tap it (or press X) to clear every shot and stun the whole sky for a few seconds.</p>
+  <h3>Owls</h3>
+  <p>A shot or a diver that hits the owl costs one. The small owls at the bottom left are your spares. Get through a wave without losing one for a bonus. You get an extra owl at 10,000 points, 30,000, and then every 30,000.</p>
+  <p class="mouse-only">P or Esc pauses. M mutes.</p>
+</template>
 <script src="../defense/js/data.js?v=41"></script>
 <script src="../defense/js/render.js?v=41"></script>
-<script src="watch.js?v=3"></script>
+<script src="watch.js?v=4"></script>
 <script src="../defense/js/inapp.js?v=1"></script>
-<script src="../defense/js/og.js?v=1"></script>
+<script src="../defense/js/og.js?v=3"></script>
 </body>
 </html>

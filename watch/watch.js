@@ -873,6 +873,7 @@
   $('#btnPause').addEventListener('click', () => { if (mode === 'play') pause(true); else if (mode === 'pause') resume(); });
   $('#btnMute').addEventListener('click', () => { audio.setMuted(!audio.muted); updateMuteBtn(); audio.unlock(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+  window.ogPause = () => pause(true); // the ? help in the header (../defense/js/og.js)
   window.addEventListener('blur', () => { keys.left = keys.right = keys.fire = false; });
   if (window.matchMedia && matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
   window.addEventListener('resize', fit);

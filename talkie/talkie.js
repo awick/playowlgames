@@ -3,6 +3,9 @@
 (() => {
   'use strict';
   const $ = s => document.querySelector(s);
+  // the ? in the shared header shows the list screen's How to play in a popup (og.js reads this template)
+  { const how = $('.how'), t = document.createElement('template'); t.id = 'ogHelp';
+    if (how) { t.innerHTML = how.innerHTML.replace('<h2>How to play</h2>', '<h2>How to play Talkie</h2>'); document.body.appendChild(t); } }
   const TELLERS = window.TALKIE_TELLERS, STORIES = window.TALKIE_STORIES;
   const SAVE_KEY = 'talkie.v1', MUTE_KEY = 'talkie.muted';
 

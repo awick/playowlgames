@@ -13,9 +13,41 @@
 .og-game { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 0; }
 .og-game:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* phones: a long name wraps onto two smaller lines rather than getting cut off */
-@media (max-width: 430px) {
+@media (max-width: 480px) {
   .og { gap: 7px; font-size: 14px; line-height: 1.1; }
   .og-game { white-space: normal; padding: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   /* games whose own numbers fill a phone's header (og-tight) keep just the owl button there */
   .og-tight .og-game { display: none; }
 }
+/* og.js adds these when the name still doesn't fit (a wider phone with a crowded header,
+   like a folding phone's inner screen): first the small two-line name, then no name */
+.og.og-small { gap: 7px; font-size: 14px; line-height: 1.1; }
+.og-small .og-game { white-space: normal; padding: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.og.og-noname .og-game { display: none; }
+/* the ? button between the owl and the name: the game's own help, in a popup (og.js) */
+.og-help { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0;
+  border-radius: 10px; background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  color: #cbd5e1; font: 800 18px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; }
+.og-help:hover { background: rgba(255, 255, 255, 0.16); color: #f1f5f9; }
+.og-dlg { width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px);
+  overflow: auto; overscroll-behavior: contain; padding: 0; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px;
+  background: #171a24; color: #e2e8f0; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  font: 400 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: left; }
+.og-dlg::backdrop { background: rgba(5, 7, 12, 0.62); }
+.og-dlg-in { padding: 16px 20px 18px; }
+.og-dlg h2 { margin: 2px 0 8px; font-size: 20px; line-height: 1.25; color: #f8fafc; }
+.og-dlg h3 { margin: 16px 0 3px; font-size: 15px; color: #fde68a; }
+.og-dlg p { margin: 0 0 6px; }
+.og-dlg ul { margin: 0 0 6px; padding-left: 20px; }
+.og-dlg li { margin: 2px 0; }
+.og-dlg b { color: #f8fafc; }
+.og-x { position: sticky; top: 0; float: right; z-index: 1; width: 32px; height: 32px; margin: -6px -10px 0 8px; padding: 0;
+  border: 0; border-radius: 9px; background: #232838; color: #cbd5e1; font: 400 24px/1 system-ui, sans-serif; cursor: pointer; }
+.og-x:hover { background: #2e3448; color: #fff; }
+.og-dlg-end { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 16px; }
+.og-reload { color: #94a3b8; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.og-reload:hover { color: #e2e8f0; }
+.og-done { display: block; margin: 0; padding: 9px 22px; border: 0; border-radius: 10px;
+  background: #e2e8f0; color: #0f172a; font: 700 15px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+.og-done:hover { background: #fff; }

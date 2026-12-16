@@ -105,7 +105,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .progress { flex: 1; height: 18px; border-radius: 999px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
 #progFill { height: 100%; width: 0; background: var(--c, var(--gold)); border-radius: 999px; transition: width 0.3s; }
 .prog-text { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
-.play-status { display: flex; justify-content: space-between; align-items: center; min-height: 40px; margin: 6px 4px; }
+.play-status { display: flex; justify-content: space-between; align-items: center; min-height: 28px; margin: 2px 4px; line-height: 1.2; }
 .combo { font-size: 20px; font-weight: 900; color: var(--gold); }
 .combo.pop { animation: bump 0.35s ease-out; }
 .play-feathers { font-size: 18px; color: var(--muted); }

@@ -524,6 +524,7 @@
   document.addEventListener('keyup', ev => { if (ev.key === ' ' || ev.key === 'ArrowUp' || ev.key === 'w' || ev.key === 'W') release(); });
   $('#btnPlay').addEventListener('click', () => { sfx.unlock(); if (mode === 'pause') pause(false); else start(); });
   $('#btnPause').addEventListener('click', () => pause(mode === 'play' || mode === 'ready'));
+  window.ogPause = () => pause(true); // the ? help in the header (../defense/js/og.js)
   $('#btnMute').addEventListener('click', () => { sfx.setMuted(!sfx.muted); updateMuteBtn(); if (!sfx.muted) sfx.unlock(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
   if (window.matchMedia && matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');

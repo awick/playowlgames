@@ -1206,6 +1206,7 @@
   // ---- golden owls ----------------------------------------------------------
   const GOLD_DEF = Object.assign({}, ENEMIES.wisp, { color: '#facc15' });
   function updateGolden(dt) {
+    if (document.querySelector('.og-dlg[open]')) return; // waits while the ? help is open
     if (!golden) {
       nextGolden -= dt;
       if (nextGolden <= 0 && W > 0 && !ending) {
@@ -1929,7 +1930,7 @@
   let cat = null, nextCat = 50 + Math.random() * 50, lastActive = -1e9, scaredUntil = 0;
   const scaredOn = () => performance.now() < scaredUntil;
   const playing = () => !document.hidden && (performance.now() - lastActive) / 1000 < CAT_ACTIVE_SECS;
-  const modalOpen = () => !!infoFor || latelyOpen() || !$('#stats').classList.contains('hidden') || !$('#credits').classList.contains('hidden') || !$('#chart').classList.contains('hidden');
+  const modalOpen = () => !!document.querySelector('.og-dlg[open]') || !!infoFor || latelyOpen() || !$('#stats').classList.contains('hidden') || !$('#credits').classList.contains('hidden') || !$('#chart').classList.contains('hidden');
   const catSize = () => Math.max(1.2, owl.r / 42);
   function updateCat(dt) {
     if (!cat) {
