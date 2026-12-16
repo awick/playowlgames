@@ -33,7 +33,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../defense/og.css?v=4">
-<link rel="stylesheet" href="barnstorm.css?v=3">
+<link rel="stylesheet" href="barnstorm.css?v=4">
 </head>
 <body>
 <div id="app">
@@ -57,9 +57,9 @@
     <div id="tip" class="tip hidden"></div>
     <div id="coach" class="coach hidden" aria-live="polite"><small id="coachStep"></small><span id="coachText"></span></div>
     <footer id="hud" class="hud">
-      <div class="mini-wrap"><canvas id="mini" aria-label="Map"></canvas></div>
+      <div class="panel" id="pMini" data-p="mini"><div class="grip" title="Drag to move it anywhere. Double-click to put it back." aria-hidden="true"></div><div class="mini-wrap"><canvas id="mini" aria-label="Map"></canvas></div></div>
       <div id="sel" class="sel"></div>
-      <div id="cmds" class="cmds"></div>
+      <div class="panel" id="pCmds" data-p="cmds"><div class="grip" title="Drag to move it anywhere. Double-click to put it back." aria-hidden="true"></div><div id="cmds" class="cmds"></div></div>
     </footer>
     <div id="overlay" class="overlay">
       <div id="cardStart" class="card">
@@ -98,6 +98,7 @@
     <label class="set"><input type="checkbox" id="setEdge"> <span><b>Scroll at the edges</b><br>Move the mouse to the edge of the map to scroll.</span></label>
     <label class="set"><input type="checkbox" id="setTut"> <span><b>Tutorial</b><br>Show the five first steps at the start of the next game.</span></label>
     <div class="set"><span><b>Game speed</b></span><div class="seg" id="setSpeed"><button data-v="0.75">Slow</button><button data-v="1">Normal</button><button data-v="1.5">Fast</button></div></div>
+    <div class="set"><span><b>Map and buttons</b><br>Drag them by the strip on their left. Double-click the strip to put one back.</span><button id="setDock" class="ghost" type="button">Put back</button></div>
     <div class="og-dlg-end"><button class="og-done" type="button">Done</button></div>
   </div>
 </dialog>
@@ -133,6 +134,7 @@
   <ul>
     <li>Click a unit or building to select it. Drag a box to select a group. Shift-click adds or removes. Double-click selects all of that kind on screen.</li>
     <li>Right-click the ground to move there, or an enemy to attack it. With a Tool Shed or Roost selected, right-click sets where new units go. On a Mac, Control-click (or Command-click) does the same as a right-click.</li>
+    <li>Drag the small map or the buttons by the dotted strip on their left to put them anywhere on the screen. Double-click the strip to put one back.</li>
     <li>On a trackpad, drag with two fingers to move around and pinch to zoom. The mouse wheel zooms. Drag with the middle button, or use the arrow keys, to move around. Click or drag on the small map to jump there.</li>
   </ul>
   <h3>Keys</h3>
@@ -155,7 +157,7 @@
 <script src="js/sim.js?v=2"></script>
 <script src="js/ai.js?v=3"></script>
 <script src="js/draw.js?v=1"></script>
-<script src="js/main.js?v=5"></script>
+<script src="js/main.js?v=6"></script>
 <script src="../defense/js/inapp.js?v=1"></script>
 <script src="../defense/js/og.js?v=3"></script>
 </body>

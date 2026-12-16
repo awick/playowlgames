@@ -259,6 +259,17 @@
   $('cmds').addEventListener('mousedown', e => { if (e.button === 0) pressCmd(e); });
   $('cmds').addEventListener('click', e => { if (e.detail === 0) pressCmd(e); }); // Enter or Space on a focused button
   let tipFor = null;
+  // over the buttons when they're at the bottom (the stylesheet's spot); beside them when they float
+  function placeTip() {
+    const tip = $('tip'), p = $('pCmds');
+    if (!p.classList.contains('float')) { tip.style.left = tip.style.top = tip.style.right = tip.style.bottom = ''; return; }
+    const s = $('stage').getBoundingClientRect(), r = p.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+    let x = r.right - s.left - tw, y = r.top - s.top - th - 8;
+    if (y < 0) y = r.bottom - s.top + 8;
+    if (y + th > s.height) { y = Math.max(0, r.top - s.top); x = r.left - s.left - tw - 8; if (x < 0) x = r.right - s.left + 8; }
+    tip.style.right = tip.style.bottom = 'auto';
+    tip.style.left = `${Math.max(0, Math.min(s.width - tw, x))}px`; tip.style.top = `${Math.max(0, y)}px`;
+  }
   function showTip(i) {
     const s = cmdSlots[i], tip = $('tip');
     tipFor = i;
@@ -271,6 +282,7 @@
       (s.cost ? `<div class="cost">${costHtml(s.cost, p)}</div>` : '') + `<p>${s.text || ''}</p>` +
       (s.stats ? `<p>${s.stats}</p>` : '');
     tip.classList.remove('hidden');
+    placeTip();
   }
   $('cmds').addEventListener('mouseover', e => { const b = e.target.closest('.cmd[data-i]'); if (b) showTip(+b.dataset.i); });
   $('cmds').addEventListener('mouseleave', () => { tipFor = null; $('tip').classList.add('hidden'); });
@@ -758,7 +770,57 @@
   }
 
   // ---- start up ----------------------------------------------------------------------------------
-  window.addEventListener('resize', () => { view.resize(); });
+  window.addEventListener('resize', () => { view.resize(); placePanels(); });
+
+  // ---- the map and the buttons: drag one out by its grip and it floats where it's put --------
+  // (kept as a share of the room around it, so it stays put when the window changes size)
+  const stage = $('stage'), hudEl = $('hud');
+  settings.panels = settings.panels || {};
+  function dock(el) {
+    el.classList.remove('float'); el.style.left = el.style.top = '';
+    if (el.dataset.p === 'mini') hudEl.insertBefore(el, $('sel')); else hudEl.appendChild(el);
+    delete settings.panels[el.dataset.p];
+  }
+  function floatAt(el, x, y) {
+    if (el.parentNode !== stage) { stage.appendChild(el); el.classList.add('float'); }
+    const W = stage.clientWidth - el.offsetWidth, H = stage.clientHeight - el.offsetHeight;
+    x = Math.max(0, Math.min(W, x)); y = Math.max(0, Math.min(H, y));
+    el.style.left = `${x}px`; el.style.top = `${y}px`;
+    settings.panels[el.dataset.p] = { fx: W > 0 ? x / W : 0, fy: H > 0 ? y / H : 0 };
+  }
+  function placePanels() {
+    for (const el of [$('pMini'), $('pCmds')]) {
+      const at = settings.panels[el.dataset.p];
+      if (!at) continue;
+      if (el.parentNode !== stage) { stage.appendChild(el); el.classList.add('float'); }
+      floatAt(el, at.fx * (stage.clientWidth - el.offsetWidth), at.fy * (stage.clientHeight - el.offsetHeight));
+    }
+  }
+  for (const el of [$('pMini'), $('pCmds')]) {
+    const grip = el.querySelector('.grip');
+    let off = null;
+    grip.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect();
+      off = { x: e.clientX - r.left, y: e.clientY - r.top };
+      floatAt(el, r.left - s.left, r.top - s.top);
+      el.classList.add('moving');
+      grip.setPointerCapture(e.pointerId);
+    });
+    grip.addEventListener('pointermove', e => {
+      if (!off) return;
+      const s = stage.getBoundingClientRect();
+      floatAt(el, e.clientX - s.left - off.x, e.clientY - s.top - off.y);
+      if (tipFor !== null) placeTip();
+    });
+    const drop = () => { if (!off) return; off = null; el.classList.remove('moving'); store.set(SET_KEY, settings); };
+    grip.addEventListener('pointerup', drop);
+    grip.addEventListener('pointercancel', drop);
+    grip.addEventListener('dblclick', () => { dock(el); store.set(SET_KEY, settings); view.resize(); });
+  }
+  $('setDock').addEventListener('click', () => { dock($('pMini')); dock($('pCmds')); store.set(SET_KEY, settings); view.resize(); });
+  placePanels();
   document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); if (running && !ended && !paused) setPaused(true); } });
   window.addEventListener('pagehide', saveGame);
   renderSetup();
