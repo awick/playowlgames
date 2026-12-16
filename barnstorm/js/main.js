@@ -157,6 +157,14 @@
     }
     const b = s[0], d = BUILDS[b.type];
     if (b.type === 'barn') buildMenu();
+    if (b.type === 'school' && b.done) {
+      // the tech tree, with a bar while something is being learned
+      out[0] = { key: 'k', svg: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3.5 2.5 8.5 2.5 12 0v-5"/>', name: 'Tech tree',
+        text: 'Spend wisdom to learn techs, one at a time.',
+        status: () => p.learning ? { text: `Learning ${TECH[p.learning.id].name}, ${clock(g.learnLeft(p))} left`, kind: 'busy' } : null,
+        prog: () => p.learning ? p.learning.t / techTime(TECH[p.learning.id]) : null,
+        act: () => openTech() };
+    }
     if (d.trains && b.done) {
       d.trains.forEach((type, i) => {
         const u = UNITS[type];
