@@ -529,6 +529,9 @@
     // a hoot that's been away from her wings a while gets faster while it's up in the stack, so it never
     // dawdles up there; back down below the stack it's its usual speed again, so it stays fair to catch
     b.away = (b.away || 0) + dt;
+    // the glow eases toward how much punch-through is left, so you can watch it shrink as she digs
+    const pw = fx.drill > 0 ? 1 : clamp(b.punch / punch, 0, 1);
+    b.glow = b.glow == null ? pw : b.glow + (pw - b.glow) * Math.min(1, dt * 14);
     b.hot = b.y < STACK_BOTTOM ? clamp((b.away - 2) / 4, 0, 1) : 0;
     const k = (fx.slow > 0 ? 0.65 : 1) * (1 + b.hot);
     // keep its speed matched to the level's (it rises a little with each bounce off her wings)
@@ -834,9 +837,13 @@
     const col = drill ? '251,146,60' : fx.blast > 0 ? '248,113,113' : hot > 0.05 ? `254,${Math.round(249 - hot * 120)},${Math.round(195 - hot * 160)}` : '254,249,195';
     for (let i = 0; i < b.trail.length; i += 2) { ctx.globalAlpha = (i / b.trail.length) * 0.4; ctx.fillStyle = `rgb(${col})`; circle(ctx, b.trail[i], b.trail[i + 1], BR * (0.4 + i / b.trail.length * 0.5)); ctx.fill(); }
     ctx.globalAlpha = 1;
-    const gl = ctx.createRadialGradient(b.x, b.y, 0.5, b.x, b.y, 11);
-    gl.addColorStop(0, `rgba(${col},0.55)`); gl.addColorStop(1, `rgba(${col},0)`);
-    ctx.fillStyle = gl; ctx.fillRect(b.x - 11, b.y - 11, 22, 22);
+    // the glow is her punch-through: big and bright fresh off the wings, gone once she'll bounce off the next hay
+    const g = b.stuck ? 1 : b.glow ?? 1, gr = BR + 0.5 + g * 11;
+    if (g > 0.02) {
+      const gl = ctx.createRadialGradient(b.x, b.y, 0.5, b.x, b.y, gr);
+      gl.addColorStop(0, `rgba(${col},${0.25 + g * 0.45})`); gl.addColorStop(1, `rgba(${col},0)`);
+      ctx.fillStyle = gl; ctx.fillRect(b.x - gr, b.y - gr, gr * 2, gr * 2);
+    }
     circle(ctx, b.x, b.y, BR); ctx.fillStyle = `rgb(${col})`; ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 0.8; circle(ctx, b.x, b.y, BR + 1.8 + Math.sin(time * 10) * 0.6); ctx.stroke();
   }
