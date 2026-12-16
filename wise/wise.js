@@ -751,6 +751,18 @@
   // ---- Owl Pairs: memory match --------------------------------------------------------------
   const PAIR_ITEMS = [['🦉', 'owl'], ['🐭', 'mouse'], ['🌙', 'moon'], ['⭐', 'star'], ['🍎', 'apple'], ['🌻', 'sunflower'], ['🍄', 'mushroom'], ['🐸', 'frog'],
     ['🌰', 'acorn'], ['🍁', 'leaf'], ['🐝', 'bee'], ['🦊', 'fox'], ['🐌', 'snail'], ['🥕', 'carrot'], ['🌈', 'rainbow'], ['🐞', 'ladybug'], ['🍓', 'strawberry'], ['🐢', 'turtle'], ['🌷', 'tulip'], ['🧀', 'cheese']];
+  // Owl Pairs fits on the screen without scrolling: the grid narrows until its rows fit
+  // in the height left under it (the cards keep their shape, so narrower is shorter)
+  function fitPairs() {
+    const g = document.querySelector('#grid.pairs');
+    if (!g) return;
+    const cols = +getComputedStyle(g).getPropertyValue('--cols') || 4, rows = Math.ceil(g.children.length / cols), gap = 10;
+    const pad = parseFloat(getComputedStyle(document.getElementById('app')).paddingBottom) || 24; // includes the phone's home bar
+    const top = g.getBoundingClientRect().top + scrollY, avail = innerHeight - top - pad;
+    const w = ((avail - (rows - 1) * gap - 6) * 3 / 4 / rows) * cols + (cols - 1) * gap;
+    g.style.maxWidth = `${Math.max(240, Math.min(520, Math.floor(w)))}px`;
+  }
+  addEventListener('resize', fitPairs);
   const PAIR_STAGES = [null, [6, false], [8, false], [6, true], [8, true], [10, true]];
   IMPL.pairs = run => {
     const st = state.stage.pairs, [np, words] = PAIR_STAGES[st];
@@ -760,6 +772,7 @@
     const cols = np >= 10 ? 5 : 4;
     stage.innerHTML = `<div class="hint-line" id="hint" style="color:var(--muted)">${words ? 'Match each picture with its word.' : 'Find the matching pictures.'}</div>
       <div class="pairs" id="grid" style="--cols:${cols}">${cards.map((c, i) => `<button class="card" data-i="${i}" aria-label="Card"><span class="in"><span class="face back"><img src="../owl.svg" alt=""></span><span class="face front${c.word ? ' word' : ''}">${c.html}</span></span></button>`).join('')}</div>`;
+    fitPairs();
     // A slip: the first card of a turn has a partner she has already seen, and the second
     // card isn't it. Guessing at cards she hasn't seen yet is never a slip.
     let first = null, lock = false, turns = 0, slips = 0;
