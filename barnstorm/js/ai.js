@@ -17,13 +17,13 @@ function aiNew(g, p) {
 
 function aiWants(g, t, rich) {
   const D = DIFF[g.diff];
-  const more = rich && g.diff !== 'easy' ? 1 : 0;
+  const more = rich && D.big ? 1 : 0;
   return {
-    field: Math.min(2 + Math.floor(t / 45), 9),
-    stand: Math.min(2 + Math.floor(t / 55), 8),
-    shed: t > 15 ? (t > 420 ? 2 : 1) + more : 0,
-    school: t > 70 ? (t > 420 && g.diff === 'hard' ? 2 : 1) : 0,
-    roost: t > 110 ? (t > 560 && g.diff !== 'easy' ? 2 : 1) + more : 0,
+    field: Math.min(2 + Math.floor(t / 45), D.fields),
+    stand: Math.min(2 + Math.floor(t / 55), D.stands),
+    shed: t > 15 ? (t > 420 && D.big ? 2 : 1) + more : 0,
+    school: t > 70 ? (t > 420 ? D.schools : 1) : 0,
+    roost: t > 110 ? (t > 560 && D.big ? 2 : 1) + more : 0,
     tower: t > 150 ? Math.min(D.towers, 1 + Math.floor((t - 150) / 120)) : 0,
   };
 }
@@ -46,7 +46,7 @@ function aiThink(g, p) {
   const going = mine.filter(b => !b.done).length;
   const rich = p.grain > 1500 && p.coins > 1000;
   const want = aiWants(g, t, rich);
-  const maxGoing = g.diff === 'easy' ? 1 : g.diff === 'normal' ? 2 : 3;
+  const maxGoing = D.going;
   if (going < maxGoing) {
     // the opening order first (the k-th field in it means "have k fields"), then whatever
     // the clock says is still missing
@@ -90,6 +90,7 @@ function aiThink(g, p) {
   const airHeavy = enemyAir / enemyAll > 0.35;
   for (const b of mine) {
     if (!b.done || !BUILDS[b.type].trains || b.queue.length >= (rich ? 4 : 2)) continue;
+    if (g.popOf(p.id) + b.queue.length >= D.cap) break;
     const type = aiPick(g, b.type, t, airHeavy);
     const c = UNITS[type].cost;
     if (saving && t > 40 && (p.grain - (c.grain || 0) < (saving.grain || 0) || p.coins - (c.coins || 0) < (saving.coins || 0))) continue;
@@ -150,7 +151,7 @@ function aiArmy(g, p, barn, mine) {
   br.wave = br.wave.filter(id => g.get(id));
   // a wave that's mostly gone (or has been out a long time) is over: the rest fight on as
   // they are, and the next wave can gather
-  if (br.wave.length && (br.wave.length < Math.max(3, br.waveSize * 0.3) || t - (br.waveAt || 0) > 200)) br.wave = [];
+  if (br.wave.length && (br.wave.length < Math.max(3, br.waveSize * 0.3) || t - (br.waveAt || 0) > 200)) { br.wave = []; br.restUntil = t + D.rest; }
   const inWave = new Set(br.wave);
   const home = units.filter(u => !inWave.has(u.id));
 
@@ -180,11 +181,11 @@ function aiArmy(g, p, barn, mine) {
   // send a wave
   const size = Math.min(D.wave + br.waves * D.grow, D.maxWave);
   const ready = home.filter(u => Math.hypot(u.x - br.rally.x, u.y - br.rally.y) < 8);
-  const full = units.length >= UNIT_CAP * 0.6;
-  if (!br.wave.length && t >= D.firstWave && !threat && (ready.length >= size || (full && ready.length >= 6))) {
+  const full = units.length >= Math.min(D.cap, UNIT_CAP * 0.6);
+  if (!br.wave.length && t >= D.firstWave && t >= (br.restUntil || 0) && !threat && (ready.length >= size || (full && ready.length >= 6))) {
     const foe = aiNearestFoe(g, p, barn.tx + 2, barn.ty + 2);
     if (foe) {
-      const keep = g.diff === 'easy' ? 0 : 2;
+      const keep = D.keep;
       const go = ready.slice(0, Math.max(0, Math.min(full ? ready.length : size + 2, ready.length - keep)));
       br.wave = go.map(u => u.id); br.waveSize = go.length; br.target = foe.id; br.waves++; br.waveAt = t;
       g.command(go.filter(u => !u.air), 'amove', foe.tx + 2, foe.ty + 2);
