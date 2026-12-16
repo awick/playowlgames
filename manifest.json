@@ -1,7 +1,7 @@
 {
   "name": "Owl Games",
   "short_name": "Owl Games",
-  "description": "Thirteen browser games about owls, all in one app.",
+  "description": "Fourteen browser games about owls, all in one app.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

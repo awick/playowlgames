@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- Barnstorm's link preview (../barnstorm/social.png): four farms played by the computer for
+     a few minutes, drawn where the most is going on. Capture at 1200x630 with headless Chrome,
+     served from the site root so the paths work, e.g.
+     chrome --headless --screenshot=barnstorm/social.png --window-size=1200,630 --virtual-time-budget=8000 http://localhost:18082/tools/barnstorm-social.html -->
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #14130f; color: #efe9dc;
+    font-family: -apple-system, "Helvetica Neue", "Segoe UI", sans-serif; }
+  .shot { position: absolute; left: 36px; top: 45px; width: 600px; height: 540px; border-radius: 10px; overflow: hidden;
+    border: 2px solid #3a352a; box-shadow: 0 16px 40px rgba(0,0,0,0.5); }
+  .shot canvas { display: block; width: 600px; height: 540px; }
+  #mini { position: absolute; left: -9999px; width: 100px; height: 100px; }
+  .side { position: absolute; left: 690px; top: 70px; width: 470px; }
+  .side img { width: 110px; height: 110px; border-radius: 22px; }
+  h1 { margin: 24px 0 14px; font-size: 76px; line-height: 1; font-weight: 700; letter-spacing: -1.5px; }
+  p { margin: 0; font-size: 28px; line-height: 1.35; color: #a49c8a; }
+  .url { position: absolute; left: 690px; top: 560px; font-size: 26px; font-weight: 600; color: #facc15; }
+</style></head>
+<body>
+<div class="shot"><canvas id="view"></canvas></div>
+<canvas id="mini"></canvas>
+<div class="side">
+  <img src="../barnstorm/icon.svg" alt="">
+  <h1>Barnstorm</h1>
+  <p>Grow corn, train owls and tractors, and knock down the rival farms' barns.</p>
+</div>
+<div class="url">playowlgames.com/barnstorm</div>
+<script src="../defense/js/data.js"></script>
+<script src="../defense/js/render.js"></script>
+<script src="../barnstorm/js/rules.js"></script>
+<script src="../barnstorm/js/sim.js"></script>
+<script src="../barnstorm/js/ai.js"></script>
+<script src="../barnstorm/js/draw.js"></script>
+<script>
+  // a fixed shuffle, so the picture is the same each time
+  let seed = 7;
+  Math.random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const g = new World({ size: 'small', ais: 3, diff: 'hard', seed: 4242 });
+  g.players[0].ai = true;
+  g.fogOff = true;
+  let best = null;
+  while (g.time < 330) {
+    g.update(1 / 30);
+    if (g.time > 200 && Math.round(g.time * 30) % 60 === 0) {
+      // the busiest spot: the most units of different farms near a building
+      for (const b of g.ents) {
+        if (b.k !== 'b' || b.dead) continue;
+        const near = g.ents.filter(e => e.k === 'u' && !e.dead && Math.hypot(e.x - b.tx - 1, e.y - b.ty - 1) < 9);
+        const farms = new Set(near.map(e => e.owner)).size;
+        const score = near.length * (farms > 1 ? 2 : 1);
+        if (!best || score > best.score) best = { score, x: b.tx + b.w / 2, y: b.ty + b.h / 2, t: g.time, snap: JSON.stringify(g.save()) };
+      }
+    }
+  }
+  // draw the moment it was busiest
+  const w = new World(null, JSON.parse(best.snap));
+  w.fogOff = true;
+  for (let i = 0; i < 20; i++) w.update(1 / 30); // a few shots in the air
+  const view = new View(document.getElementById('view'), document.getElementById('mini'));
+  view.newWorld(w);
+  view.cam.z = 1.25;
+  view.centerOn(best.x, best.y, 0);
+  view.draw({ selSet: new Set(), marks: [], placing: null, box: null, hud: 0 }, 3.2);
+</script>
+</body></html>

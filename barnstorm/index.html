@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T9S4JZBQ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta name="theme-color" content="#14130f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Barnstorm">
+<title>Barnstorm</title>
+<meta name="description" content="A real-time strategy game on the farm. Grow corn, sell it at your farm stand, train owlets, tractors and owls, and knock down the rival farms' barns. For a computer with a mouse.">
+<link rel="canonical" href="https://playowlgames.com/barnstorm/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Owl Games">
+<meta property="og:title" content="Barnstorm: an owl farm strategy game">
+<meta property="og:description" content="A real-time strategy game on the farm. Grow corn, sell it at your farm stand, train owlets, tractors and owls, and knock down the rival farms' barns.">
+<meta property="og:url" content="https://playowlgames.com/barnstorm/">
+<meta property="og:image" content="https://playowlgames.com/barnstorm/social.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Barnstorm: owl farms with cornfields, barns and lookout towers, and owls flying over them">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://playowlgames.com/barnstorm/social.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="../defense/og.css?v=4">
+<link rel="stylesheet" href="barnstorm.css?v=2">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="og"><a class="og-home" href="../" title="All owl games" aria-label="All owl games"><i aria-hidden="true">‹</i><img src="../defense/owl.svg" alt=""></a><button class="og-help" type="button" title="How to play" aria-label="How to play">?</button><a class="og-game" href="./" title="Reload Barnstorm">Barnstorm</a></div>
+    <div class="res" id="res">
+      <span class="r" title="Grain, from cornfields"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18V7" stroke="#65a30d" stroke-width="1.8"/><ellipse cx="10" cy="7" rx="3.2" ry="5.5" fill="#facc15"/><path d="M10 12c-3-1-5-4-5-7M10 12c3-1 5-4 5-7" stroke="#65a30d" stroke-width="1.6" fill="none"/></svg><b id="rGrain">0</b><small id="rGrainRate"></small></span>
+      <span class="r" title="Coins, from farm stands"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"/><circle cx="10" cy="10" r="4" fill="none" stroke="#b45309" stroke-width="1.2"/></svg><b id="rCoins">0</b><small id="rCoinsRate"></small></span>
+      <span class="r" title="Wisdom, from schoolhouses and from beating the other farms. Spend it in the tech tree."><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 8l8-4 8 4-8 4z" fill="#a78bfa"/><path d="M5 9.5v4c3 2 7 2 10 0v-4l-5 2.5z" fill="#7c3aed"/></svg><b id="rWisdom">0</b><small id="rWisdomRate"></small></span>
+      <span class="r" title="Your units (most you can have: 80)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8l1-5 3 3h4l3-3 1 5c1 5-2 9-6 9s-7-4-6-9z" fill="#c9915e"/><circle cx="8" cy="9" r="2" fill="#fff"/><circle cx="12" cy="9" r="2" fill="#fff"/><path d="M9.3 11.5h1.4L10 13z" fill="#f59e0b"/></svg><b id="rPop">0</b></span>
+    </div>
+    <span class="clock" id="clock">0:00</span>
+    <button id="btnTech" class="tbtn" type="button" title="Tech tree (K)">Tech tree<i id="techDot" class="dot hidden"></i><b id="techBar" class="tbar"></b></button>
+    <button id="btnSettings" class="icon" type="button" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+    <button id="btnPause" class="icon" type="button" title="Pause (P)" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+  </header>
+
+  <main id="stage">
+    <canvas id="view" aria-label="The farms. Drag to select your units, right-click (or Control-click) to send them."></canvas>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <div id="tip" class="tip hidden"></div>
+    <div id="coach" class="coach hidden" aria-live="polite"><small id="coachStep"></small><span id="coachText"></span></div>
+    <footer id="hud" class="hud">
+      <div class="mini-wrap"><canvas id="mini" aria-label="Map"></canvas></div>
+      <div id="sel" class="sel"></div>
+      <div id="cmds" class="cmds"></div>
+    </footer>
+    <div id="overlay" class="overlay">
+      <div id="cardStart" class="card">
+        <h1>Barnstorm</h1>
+        <p class="lede">Grow your farm, raise an army of owls, and knock down the other farms' barns.</p>
+        <div class="opts">
+          <div class="opt"><span>Map</span><div class="seg" data-k="size"><button data-v="small">Small</button><button data-v="medium">Medium</button><button data-v="large">Large</button></div></div>
+          <div class="opt"><span>Rival farms</span><div class="seg" data-k="ais"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div>
+          <div class="opt"><span>How hard</span><div class="seg" data-k="diff"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
+        </div>
+        <div class="row"><button id="btnStart" class="play" type="button">Start</button></div>
+        <div class="row hidden" id="rowResume"><button id="btnResume" class="ghost" type="button">Go back to your game</button></div>
+        <p class="touch-only small">Barnstorm needs a computer with a mouse.</p>
+      </div>
+      <div id="cardPause" class="card hidden">
+        <h1>Paused</h1>
+        <div class="row"><button id="btnUnpause" class="play" type="button">Keep playing</button></div>
+        <div class="row"><button id="btnNew" class="ghost" type="button">New game</button></div>
+      </div>
+      <div id="cardEnd" class="card hidden">
+        <h1 id="endTitle"></h1>
+        <p id="endText" class="lede"></p>
+        <table id="endStats" class="stats"></table>
+        <div class="row"><button id="btnAgain" class="play" type="button">New game</button></div>
+        <div class="row"><button id="btnLook" class="ghost" type="button">Look around</button></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<dialog id="dlgSettings" class="og-dlg">
+  <div class="og-dlg-in">
+    <button class="og-x" type="button" aria-label="Close">×</button>
+    <h2>Settings</h2>
+    <label class="set"><input type="checkbox" id="setFog"> <span><b>Fog of war</b><br>Only see what your farm and units can see.</span></label>
+    <label class="set"><input type="checkbox" id="setEdge"> <span><b>Scroll at the edges</b><br>Move the mouse to the edge of the map to scroll.</span></label>
+    <label class="set"><input type="checkbox" id="setTut"> <span><b>Tutorial</b><br>Show the five first steps at the start of the next game.</span></label>
+    <div class="set"><span><b>Game speed</b></span><div class="seg" id="setSpeed"><button data-v="0.75">Slow</button><button data-v="1">Normal</button><button data-v="1.5">Fast</button></div></div>
+    <div class="og-dlg-end"><button class="og-done" type="button">Done</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlgTech" class="og-dlg tech-dlg">
+  <div class="og-dlg-in">
+    <button class="og-x" type="button" aria-label="Close">×</button>
+    <h2>Tech tree <span class="wis" id="techWis"></span></h2>
+    <p class="small">Spend wisdom to learn, one at a time; each takes 30 to 60 seconds. Each one needs the one above it. Schoolhouses make wisdom, and so does beating the other farms' units and buildings.</p>
+    <div id="techGrid" class="tech-grid"></div>
+  </div>
+</dialog>
+
+<template id="ogHelp">
+  <h2>How to play Barnstorm</h2>
+  <p>Each farm has a barn. Knock down every other farm's barn to win. If yours falls, you lose. A farm whose barn falls is out, and everything it has goes with it.</p>
+  <h3>Your farm</h3>
+  <ul>
+    <li><b>Cornfields</b> grow grain. <b>Farm stands</b> sell it for coins. Your barn makes a little of both.</li>
+    <li><b>Schoolhouses</b> make wisdom, for the <b>tech tree</b>, where you learn one tech at a time (30 to 60 seconds each). Beating the other farms' units and buildings gives wisdom too.</li>
+    <li>The <b>Tool Shed</b> trains land units and the <b>Roost</b> trains flying owls.</li>
+    <li><b>Lookout towers</b> shoot at anything close. <b>Hay bale walls</b> stop land units (yours too), so leave a gap. Drag to build a line of them.</li>
+    <li>You can only build near your other buildings: the light blue area while you're placing one.</li>
+    <li>Click a building and press <b>Upgrade</b> to take it to level 2 or 3 (after Carpentry and Masonry in the tech tree). Upgraded buildings make more, train faster, shoot harder and have more health.</li>
+  </ul>
+  <h3>Units</h3>
+  <ul>
+    <li><b>Owlets</b> are cheap and quick. <b>Pellet Owls</b> throw from a distance, and can hit flying owls. <b>Tractors</b> are slow and tough, and smash buildings.</li>
+    <li><b>Screech Owls</b> scout. <b>Barn Owls</b> fight anything and are best against other owls. <b>Great Horned Owls</b> drop pinecones on everything below them, but can't fight other owls.</li>
+    <li>Flying owls fly over trees, ponds and walls.</li>
+  </ul>
+  <h3>Mouse</h3>
+  <ul>
+    <li>Click a unit or building to select it. Drag a box to select a group. Shift-click adds or removes. Double-click selects all of that kind on screen.</li>
+    <li>Right-click the ground to move there, or an enemy to attack it. With a Tool Shed or Roost selected, right-click sets where new units go. On a Mac, Control-click (or Command-click) does the same as a right-click.</li>
+    <li>The mouse wheel zooms. Drag with the middle button, or use the arrow keys, to move around. Click or drag on the small map to jump there.</li>
+  </ul>
+  <h3>Keys</h3>
+  <p>Each button at the bottom right shows its key in its corner.</p>
+  <ul>
+    <li>With nothing selected (or your barn): <b>C</b> cornfield, <b>F</b> farm stand, <b>S</b> schoolhouse, <b>T</b> lookout tower, <b>L</b> Tool Shed (land units), <b>R</b> Roost, <b>W</b> hay bale wall.</li>
+    <li>With units selected: <b>A</b> then click to attack-move (fight anything on the way), <b>S</b> stop, <b>H</b> hold (stay put and fight what comes in range).</li>
+    <li>With a building selected: <b>Q</b>, <b>W</b>, <b>E</b> train its units, <b>U</b> upgrades it, <b>Delete</b> tears it down.</li>
+    <li><b>Ctrl + A</b> selects all your units, and <b>I</b> the ones with nothing to do.</li>
+    <li><b>Ctrl + 1</b> to <b>9</b> saves a group; <b>1</b> to <b>9</b> picks it again (twice to look at it).</li>
+    <li><b>B</b> goes to your barn. <b>Space</b> goes to the last fight at your farm. <b>K</b> opens the tech tree. <b>P</b> pauses. <b>Esc</b> cancels. The arrow keys scroll, and <b>+</b> and <b>-</b> zoom.</li>
+  </ul>
+  <h3>Rival farms</h3>
+  <p>They build, learn and attack on their own, and fight each other as well as you. On Hard they make more and attack sooner, with bigger waves.</p>
+  <p>The game saves as you play. Fog of war and game speed are in the settings (the gear at the top).</p>
+</template>
+<script src="../defense/js/data.js?v=41"></script>
+<script src="../defense/js/render.js?v=41"></script>
+<script src="js/rules.js?v=2"></script>
+<script src="js/sim.js?v=2"></script>
+<script src="js/ai.js?v=1"></script>
+<script src="js/draw.js?v=1"></script>
+<script src="js/main.js?v=3"></script>
+<script src="../defense/js/inapp.js?v=1"></script>
+<script src="../defense/js/og.js?v=3"></script>
+</body>
+</html>

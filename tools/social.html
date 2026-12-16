@@ -29,7 +29,7 @@
 </style></head>
 <body>
 <div class="head"><img src="../owl.svg" alt=""><h1>owl_games<span class="cursor"></span></h1></div>
-<p class="lead">Thirteen browser games about owls.</p>
+<p class="lead">Fourteen browser games about owls.</p>
 <div id="pols"></div>
 <div class="foot"><span><span class="arrow">→</span> no install <span class="arrow">→</span> no account <span class="arrow">→</span> no ads</span><span class="url">playowlgames.com</span></div>
 <script>
@@ -40,6 +40,7 @@
     ['woods', 'Whisker Woods', 70, 96, 700],
     ['solitaire', 'Owl Solitaire', 32, 46, 812],
     ['defense', 'Owl Defense', 40, 50, 800],
+    ['barnstorm', 'Barnstorm', 60, 70, 560],
     ['parade', 'Owlet Parade', 40, 50, 800],
     ['swoop', 'Moonlight Swoop', 40, 50, 800],
     ['hoot', 'Hootenanny', 40, 50, 800],
@@ -50,12 +51,12 @@
     ['wise', 'Wise Owl', 110, 118, 580],
   ];
   const PW = 140, PH = 94;
-  // two rows, seven then six, the second shifted half a photo; each a little crooked
-  const TILT = [-2.4, 1.8, -1.2, 2.2, -1.8, 1.4, -2, 2, -1.6, 1.2, -2.2, 1.7, -1.4];
-  const TAPE = [3, -4, 2, 5, -3, 4, -4, -2, 3, -5, 2, 4, -3];
+  // two rows of seven, each a little crooked
+  const TILT = [-2.4, 1.8, -1.2, 2.2, -1.8, 1.4, -2, 2, -1.6, 1.2, -2.2, 1.7, -1.4, 1.5];
+  const TAPE = [3, -4, 2, 5, -3, 4, -4, -2, 3, -5, 2, 4, -3, 4];
   const html = GAMES.map(([dir, name, x, y, w], i) => {
     const row = i < 7 ? 0 : 1, col = row ? i - 7 : i;
-    const left = row ? 101 + col * 166 : 18 + col * 166;
+    const left = 18 + col * 166;
     const top = row ? 386 + (col % 2 ? -6 : 8) : 196 + (col % 2 ? 10 : -4);
     const k = PW / w;   // scale the source so the crop fills the photo
     return `<div class="pol" style="left:${left}px;top:${top}px;transform:rotate(${TILT[i]}deg);--tape:${TAPE[i]}deg">
