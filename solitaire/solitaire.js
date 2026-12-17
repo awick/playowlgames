@@ -658,11 +658,13 @@
 
   /* ---------------- hints and finishing ---------------- */
   // the position as the solver sees it
-  function solverPos() {
+  function solverPos(g = G) {
     const found = [0, 0, 0, 0];
-    G.found.forEach(f => { if (f.length) found[suitOf(f[0])] = f.length; });
-    return { tab: G.tab, found, stock: G.stock, waste: G.waste };
+    g.found.forEach(f => { if (f.length) found[suitOf(f[0])] = f.length; });
+    return { tab: g.tab, found, stock: g.stock, waste: g.waste };
   }
+  // the last few positions you were in, so a hint doesn't send you back to one
+  const recent = () => hist.slice(-12).map(h => solverPos(JSON.parse(h)));
   // turn a solver move into { from: loc | 'stock', to }
   function gameMove(m) {
     if (m.k === 'talon') {
@@ -696,7 +698,7 @@
     if (!S.sad || G.done || typeof Worker === 'undefined') return;
     checkT = setTimeout(() => {
       if (!checker) {
-        try { checker = new Worker('hint-worker.js?v=2'); } catch (e) { return; }
+        try { checker = new Worker('hint-worker.js?v=3'); } catch (e) { return; }
         checker.onmessage = e => {
           checking = false;
           if (e.data.id !== checkJob || G.done) return;
@@ -721,12 +723,12 @@
     $('#btnHint').classList.add('thinking');
     if (!worker && typeof Worker !== 'undefined') {
       try {
-        worker = new Worker('hint-worker.js?v=2');
+        worker = new Worker('hint-worker.js?v=3');
         worker.onmessage = e => finishHint(e.data.id, e.data.r);
         worker.onerror = () => { worker = null; if (pending) finishHint(pending.id, E.solve(solverPos(), G.draw, 100000)); };
       } catch (err) { worker = null; }
     }
-    if (worker) worker.postMessage({ id, pos: solverPos(), draw: G.draw, maxNodes: 2000000, maxMs: 10000, sure: true });
+    if (worker) worker.postMessage({ id, pos: solverPos(), draw: G.draw, maxNodes: 2000000, maxMs: 10000, sure: true, avoid: recent() });
     else requestAnimationFrame(() => setTimeout(() => finishHint(id, E.solve(solverPos(), G.draw, 100000)), 0));
   }
   function cancelHint() {
@@ -1021,8 +1023,10 @@
       </div>
       <h3>Draw ${G.draw} stats</h3>
       ${statsHTML(G.draw)}
-      <button class="go" id="winNext">Next deal</button>`);
+      <button class="go" id="winNext">Next deal</button>
+      <button class="go alt" id="winAgain">Play this deal again</button>`);
     $('#winNext').addEventListener('click', () => { closeSheet(); nextDeal(); });
+    $('#winAgain').addEventListener('click', () => { closeSheet(); newGame(G.n, G.draw); });
   }
 
   function nextDeal() {

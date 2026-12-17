@@ -249,9 +249,15 @@
      maxMs (optional) also stops the search after that many milliseconds.
      The quick search skips a few moves that almost never matter, so its "false" is a
      strong guess; with `full` it tries every move that could matter, and its "false"
-     is a proof (slower: use it to confirm a loss, not for hints). */
-  function solve(pos, draw, maxNodes, maxMs, full) {
+     is a proof (slower: use it to confirm a loss, not for hints).
+     `avoid` (optional) lists earlier positions the line may not pass through, so
+     hints don't walk you back to where you just were (a "false" then proves nothing). */
+  function solve(pos, draw, maxNodes, maxMs, full, avoid) {
     const seen = new Set();
+    if (avoid) {
+      for (const a of avoid) { const t = toSolver(a); autoSafe(t, [], draw); seen.add(keyOf(t, draw)); }
+      const t = toSolver(pos); autoSafe(t, [], draw); seen.delete(keyOf(t, draw));
+    }
     let nodes = 0, out = false;
     const until = maxMs ? Date.now() + maxMs : 0;
     const path = [];
