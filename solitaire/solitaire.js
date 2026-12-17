@@ -682,8 +682,9 @@
      positions or 5 seconds, which settles almost every position in well under a
      second) to see whether a win is still possible. If it proves there's none, every
      owl on the cards looks sad (body.sad-owls, which shows the sad faces in the card
-     symbols). A lost game stays lost whatever you do next, so the checks stop until an
-     Undo or a new deal; a search that runs out of room says nothing. */
+     symbols). The checks keep running while they're sad, so a move that turns out to
+     keep the game alive (or an Undo) cheers them up again; a search that runs out of
+     room says nothing. */
   let lost = false, checker = null, checking = false, checkJob = 0, checkT = 0;
   function setSad() { document.body.classList.toggle('sad-owls', S.sad && lost && !G.done); }
   function checkLost(fresh) {
@@ -692,19 +693,20 @@
     if (checking && checker) { checker.terminate(); checker = null; } // the table changed under it
     checking = false;
     setSad();
-    if (!S.sad || lost || G.done || typeof Worker === 'undefined') return;
+    if (!S.sad || G.done || typeof Worker === 'undefined') return;
     checkT = setTimeout(() => {
       if (!checker) {
-        try { checker = new Worker('hint-worker.js?v=1'); } catch (e) { return; }
+        try { checker = new Worker('hint-worker.js?v=2'); } catch (e) { return; }
         checker.onmessage = e => {
           checking = false;
           if (e.data.id !== checkJob || G.done) return;
           if (e.data.r.solved === false) { lost = true; setSad(); }
+          else if (e.data.r.solved) { lost = false; setSad(); }
         };
         checker.onerror = () => { checking = false; checker = null; };
       }
       checking = true;
-      checker.postMessage({ id: ++checkJob, pos: solverPos(), draw: G.draw, maxNodes: 1000000, maxMs: 5000 });
+      checker.postMessage({ id: ++checkJob, pos: solverPos(), draw: G.draw, maxNodes: 1000000, maxMs: 5000, sure: true });
     }, 400);
   }
 
@@ -719,12 +721,12 @@
     $('#btnHint').classList.add('thinking');
     if (!worker && typeof Worker !== 'undefined') {
       try {
-        worker = new Worker('hint-worker.js?v=1');
+        worker = new Worker('hint-worker.js?v=2');
         worker.onmessage = e => finishHint(e.data.id, e.data.r);
         worker.onerror = () => { worker = null; if (pending) finishHint(pending.id, E.solve(solverPos(), G.draw, 100000)); };
       } catch (err) { worker = null; }
     }
-    if (worker) worker.postMessage({ id, pos: solverPos(), draw: G.draw, maxNodes: 2000000, maxMs: 10000 });
+    if (worker) worker.postMessage({ id, pos: solverPos(), draw: G.draw, maxNodes: 2000000, maxMs: 10000, sure: true });
     else requestAnimationFrame(() => setTimeout(() => finishHint(id, E.solve(solverPos(), G.draw, 100000)), 0));
   }
   function cancelHint() {

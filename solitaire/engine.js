@@ -150,12 +150,26 @@
     }
   }
 
-  function genMoves(s, draw) {
+  // Is the other card of c's rank and colour where it could be played: in reach in the
+  // talon, or face up in the tableau but not already sitting on a card it fits?
+  function twinFree(s, c, rp) {
+    const d = (suitOf(c) + 2) % 4 * 13 + rankOf(c) - 1;
+    for (const p of rp) if (s.T[p - 1] === d) return true;
+    for (const p of s.tab) {
+      const x = p.cards.indexOf(d);
+      if (x < 0 || x < p.down) continue;
+      return x === p.down || !fitsOn(d, p.cards[x - 1]);
+    }
+    return false;
+  }
+
+  function genMoves(s, draw, full) {
     const first = [], reveal = [], talon = [], other = [], last = [];
     const tab = s.tab;
     let empty = -1;
     for (let j = 0; j < 7; j++) if (!tab[j].cards.length) { empty = j; break; }
 
+    const rp = reach(s.T, s.w, draw);
     // tableau tops to the foundations
     for (let i = 0; i < 7; i++) {
       const p = tab[i];
@@ -164,7 +178,6 @@
       if (s.found[suitOf(c)] === rankOf(c) - 1) first.push({ k: 'tab', from: i, i: p.cards.length - 1, to: 'f', w: p.down });
     }
     // talon cards to the foundations
-    const rp = reach(s.T, s.w, draw);
     for (const p of rp) {
       const c = s.T[p - 1];
       if (s.found[suitOf(c)] === rankOf(c) - 1) first.push({ k: 'talon', p, to: 'f' });
@@ -177,9 +190,10 @@
         const c = p.cards[x];
         const base = x === p.down;
         if (!base) {
-          // only worth splitting a run if the card left behind can go up
+          // only worth splitting a run if the card left behind can go up, or (full
+          // search only) if it frees that card for c's twin to sit on instead
           const u = p.cards[x - 1];
-          if (s.found[suitOf(u)] !== rankOf(u) - 1) continue;
+          if (s.found[suitOf(u)] !== rankOf(u) - 1 && !(full && twinFree(s, c, rp))) continue;
         }
         for (let j = 0; j < 7; j++) {
           if (j === i) continue;
@@ -220,7 +234,7 @@
       if (!useful) continue;
       for (let j = 0; j < 7; j++) {
         const q = tab[j];
-        if (q.cards.length && fitsOn(c, q.cards[q.cards.length - 1])) last.push({ k: 'found', s: t, to: j });
+        if (q.cards.length ? fitsOn(c, q.cards[q.cards.length - 1]) : j === empty && r === 13) last.push({ k: 'found', s: t, to: j });
       }
     }
     reveal.sort((a, b) => b.w - a.w);
@@ -231,9 +245,12 @@
 
   /* Search for a win from position `pos`. Returns { solved: true, moves } with the
      moves in order, { solved: false } when every line was tried, or
-     { solved: null } when it ran out of `maxNodes` first. */
-  // maxMs (optional) also stops the search after that many milliseconds
-  function solve(pos, draw, maxNodes, maxMs) {
+     { solved: null } when it ran out of `maxNodes` first.
+     maxMs (optional) also stops the search after that many milliseconds.
+     The quick search skips a few moves that almost never matter, so its "false" is a
+     strong guess; with `full` it tries every move that could matter, and its "false"
+     is a proof (slower: use it to confirm a loss, not for hints). */
+  function solve(pos, draw, maxNodes, maxMs, full) {
     const seen = new Set();
     let nodes = 0, out = false;
     const until = maxMs ? Date.now() + maxMs : 0;
@@ -246,7 +263,7 @@
       if (seen.has(key)) { path.length = mark; return false; }
       seen.add(key);
       if (++nodes > maxNodes || (until && !(nodes & 1023) && Date.now() > until)) { out = true; path.length = mark; return false; }
-      const moves = genMoves(s, draw);
+      const moves = genMoves(s, draw, full);
       for (const m of moves) {
         path.push(m);
         if (dfs(apply(clone(s), m))) return true;
