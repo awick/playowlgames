@@ -727,7 +727,14 @@
     if (k === '-') { view.cam.z = Math.max(0.55, view.cam.z / 1.15); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const s = slots().find(o => o && (o.key === k || (o.key === 'delete' && k === 'backspace')));
-    if (s) { e.preventDefault(); s.act(); renderCmds(); }
+    if (s) { e.preventDefault(); s.act(); renderCmds(); return; }
+    // a build key with something else selected: let go of it and start placing
+    const type = BUILD_MENU.find(t => BUILD_KEYS[t] === k), p = g.players[0];
+    if (type && p.alive) {
+      e.preventDefault();
+      if (g.cost(BUILDS[type].cost, p)) select([]);
+      startPlacing(type); renderCmds();
+    }
   });
   window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k.startsWith('arrow')) ui.keys[k] = false; });
   window.addEventListener('blur', () => { ui.keys = {}; ui.drag = null; });
