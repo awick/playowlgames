@@ -251,8 +251,14 @@
      strong guess; with `full` it tries every move that could matter, and its "false"
      is a proof (slower: use it to confirm a loss, not for hints).
      `avoid` (optional) lists earlier positions the line may not pass through, so
-     hints don't walk you back to where you just were (a "false" then proves nothing). */
-  function solve(pos, draw, maxNodes, maxMs, full, avoid) {
+     hints don't walk you back to where you just were (a "false" then proves nothing).
+     `goal` (optional) is a winning line found before, as { keys, moves } from lineKeys:
+     reaching any table on it counts as a win, and the answer goes on with the rest of
+     it. Getting back onto a known line is far quicker than finding a new one. */
+  function solve(pos, draw, maxNodes, maxMs, full, avoid, goal) {
+    let goals = null;
+    if (goal && goal.keys) { goals = new Map(); goal.keys.forEach((k, i) => goals.set(k, i)); }
+    let rest = null;
     const seen = new Set();
     if (avoid) {
       for (const a of avoid) { const t = toSolver(a); autoSafe(t, [], draw); seen.add(keyOf(t, draw)); }
@@ -265,6 +271,10 @@
       const mark = path.length;
       autoSafe(s, path, draw);
       if (won(s)) return true;
+      if (goals) {
+        const i = goals.get(planKeyOf(s));
+        if (i !== undefined && (draw === 1 || fine(s, goal.moves, i, draw))) { rest = goal.moves.slice(i); return true; }
+      }
       const key = keyOf(s, draw);
       if (seen.has(key)) { path.length = mark; return false; }
       seen.add(key);
@@ -280,11 +290,35 @@
       return false;
     }
     const ok = dfs(toSolver(pos));
-    if (ok) return { solved: true, moves: path.slice(), nodes };
+    if (ok) return { solved: true, moves: rest ? path.concat(rest) : path.slice(), nodes };
     return { solved: out ? null : false, nodes };
   }
 
-  const api = { suitOf, rankOf, isRed, fitsOn, deal, solve, toSolver, reach };
+  /* A winning line as a plan to follow: the key of the table before each of its moves.
+     The key ignores how far the deck has been drawn (playing a deck card is "draw
+     until it, then play it") and keeps the piles in order, since moves name them. */
+  // With draw 3, is the rest of a line still playable from here (the deck may be
+  // drawn to a different place than when the line was found)?
+  function fine(s, moves, i, draw) {
+    const t = clone(s);
+    for (; i < moves.length; i++) {
+      const m = moves[i];
+      if (m.k === 'talon' && !reach(t.T, t.w, draw).includes(m.p)) return false;
+      apply(t, m);
+    }
+    return true;
+  }
+  function planKeyOf(s) {
+    return s.found.join(',') + '|' + s.T.join(',') + '|' + s.tab.map(p => p.down + ':' + p.cards.join(',')).join('/');
+  }
+  const planKey = pos => planKeyOf(toSolver(pos));
+  function lineKeys(pos, moves) {
+    const s = toSolver(pos), keys = [];
+    for (const m of moves) { keys.push(planKeyOf(s)); apply(s, m); }
+    return keys;
+  }
+
+  const api = { suitOf, rankOf, isRed, fitsOn, deal, solve, toSolver, reach, planKey, lineKeys };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OwlSolitaire = api;
 })(this);

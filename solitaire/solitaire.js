@@ -116,6 +116,7 @@
       undo: S.undo, // like the draw mode, set when the deal starts
     };
     hist = [];
+    resetPlans();
     cancelHint();
     if (!S.played[draw].includes(n)) S.played[draw].push(n);
     clearSel();
@@ -698,37 +699,65 @@
     if (!S.sad || G.done || typeof Worker === 'undefined') return;
     checkT = setTimeout(() => {
       if (!checker) {
-        try { checker = new Worker('hint-worker.js?v=3'); } catch (e) { return; }
+        try { checker = new Worker('hint-worker.js?v=5'); } catch (e) { return; }
         checker.onmessage = e => {
           checking = false;
           if (e.data.id !== checkJob || G.done) return;
           if (e.data.r.solved === false) { lost = true; setSad(); }
-          else if (e.data.r.solved) { lost = false; setSad(); }
+          else if (e.data.r.solved) { lost = false; setSad(); if (e.data.r.moves.length && !planMove()) setPlan(e.data.r.moves); }
+          else stuck.add(E.planKey(solverPos()));
         };
         checker.onerror = () => { checking = false; checker = null; };
       }
       checking = true;
-      checker.postMessage({ id: ++checkJob, pos: solverPos(), draw: G.draw, maxNodes: 1000000, maxMs: 5000, sure: true });
+      checker.postMessage({ id: ++checkJob, pos: solverPos(), draw: G.draw, maxNodes: 1000000, maxMs: 5000, sure: true, goal: plan });
     }, 400);
   }
 
-  // Hints search in a worker (up to 2 million positions, about 200 MB, or 10 seconds) so the game never
+  // Hints search in a worker (up to 2 million positions, about 200 MB, or 10 seconds, 4 when
+  // Undo can fall back to a winnable table) so the game never
   // freezes; the button pulses meanwhile. Any move cancels a search that's under way.
   let worker = null, pending = null, jobId = 0;
+  /* Once a hint finds a win, later hints keep to that same line while the table is on
+     it, so following the hints always finishes the game (planning afresh each time
+     could pick lines that undo each other). Going your own way drops back to a search. */
+  // plan: the latest winning line; lines: every table on any line found this deal,
+  // with where that line goes next; start: the deal's first table, always winnable
+  // stuck: tables a search gave up on; undoTo: the way back to a winnable table
+  let plan = null, lines = new Map(), start = '', undoTo = null, stuck = new Set();
+  function setPlan(moves) {
+    plan = { keys: E.lineKeys(solverPos(), moves), moves };
+    plan.keys.forEach((k, i) => lines.set(k, { moves, i }));
+  }
+  function resetPlans() { plan = null; undoTo = null; stuck = new Set(); lines = new Map(); start = E.planKey(E.deal(G.n)); }
+  const winnableKey = k => k === start || lines.has(k);
+  function planMove() {
+    const pos = solverPos(), at = lines.get(E.planKey(pos));
+    if (!at) return null;
+    const m = at.moves[at.i];
+    if (m.k === 'talon') {
+      const t = E.toSolver(pos);
+      if (!E.reach(t.T, t.w, G.draw).includes(m.p)) return null;
+    }
+    return m;
+  }
   function hint() {
     if (busy || G.done || pending) return;
     clearHints(); clearSel();
+    const pm = planMove();
+    if (pm) { showHint(gameMove(pm)); return; }
+    if (undoHint(stuck.has(E.planKey(solverPos())))) return;
     const id = ++jobId;
     pending = { id };
     $('#btnHint').classList.add('thinking');
     if (!worker && typeof Worker !== 'undefined') {
       try {
-        worker = new Worker('hint-worker.js?v=3');
+        worker = new Worker('hint-worker.js?v=5');
         worker.onmessage = e => finishHint(e.data.id, e.data.r);
         worker.onerror = () => { worker = null; if (pending) finishHint(pending.id, E.solve(solverPos(), G.draw, 100000)); };
       } catch (err) { worker = null; }
     }
-    if (worker) worker.postMessage({ id, pos: solverPos(), draw: G.draw, maxNodes: 2000000, maxMs: 10000, sure: true, avoid: recent() });
+    if (worker) worker.postMessage({ id, pos: solverPos(), draw: G.draw, maxNodes: 2000000, maxMs: canUndo() && hist.length ? 4000 : 10000, sure: true, avoid: recent(), goal: plan });
     else requestAnimationFrame(() => setTimeout(() => finishHint(id, E.solve(solverPos(), G.draw, 100000)), 0));
   }
   function cancelHint() {
@@ -745,11 +774,14 @@
   }
   function showHintFor(r) {
     let gm = null;
-    if (r.solved && r.moves.length) gm = gameMove(r.moves[0]);
-    else if (r.solved === false) { lost = true; setSad(); toast(canUndo() ? 'There’s no way to win from here. Undo a few moves and try another way.' : 'There’s no way to win from here. Time for a new deal.', true); return; }
+    if (r.solved && r.moves.length) { setPlan(r.moves); gm = gameMove(r.moves[0]); }
+    else if (r.solved === false) { lost = true; setSad(); if (undoHint(true, true)) return; toast(canUndo() ? 'There’s no way to win from here. Undo a few moves and try another way.' : 'There’s no way to win from here. Time for a new deal.', true); return; }
     else {
+      // the search ran out of room: go back to a table that's known to be winnable,
+      // or (with Undo turned off) make the most useful move there is
+      stuck.add(E.planKey(solverPos()));
+      if (undoHint(true)) return;
       gm = simpleHint();
-      if (gm) { toast(`This one is too tangled to see all the way to a win. ${moveWords(gm)} It might help.`, true); showHint(gm, true); return; }
     }
     if (!gm) {
       if (G.stock.length || G.waste.length) showHint({ draw: true });
@@ -757,6 +789,30 @@
       return;
     }
     showHint(gm);
+  }
+  /* Point at Undo, back to the last table known to be winnable. `look` searches the
+     history for one; without it, only the way back an earlier hint found is used, while
+     you're still on it, so each Undo along the way gets an instant hint. */
+  function undoHint(look, lost) {
+    if (!canUndo() || !hist.length) return false;
+    const here = E.planKey(solverPos());
+    if (undoTo && !(undoTo.i < hist.length && hist[undoTo.i] === undoTo.snap && undoTo.path.has(here))) undoTo = null;
+    if (look) {
+      undoTo = null;
+      for (let i = hist.length - 1; i >= 0; i--) {
+        if (winnableKey(E.planKey(solverPos(JSON.parse(hist[i]))))) {
+          const path = new Set([here]);
+          for (let j = i + 1; j < hist.length; j++) path.add(E.planKey(solverPos(JSON.parse(hist[j]))));
+          undoTo = { i, snap: hist[i], path };
+          break;
+        }
+      }
+    }
+    if (!undoTo) return false;
+    const n = hist.length - undoTo.i;
+    toast((lost ? 'There’s no way to win from here. ' : '') + (n === 1 ? 'Undo your last move. You can win from there.' : `Undo ${n} moves. You can win from there.`), true);
+    $('#btnUndo').classList.add('hint');
+    return true;
   }
   // what a hint's message says about the flashing cards
   function moveWords(gm) {
@@ -1171,12 +1227,13 @@
   /* ---------------- start ---------------- */
   updateMuteBtn();
   layout();
-  if (load()) { render(true); updateFinish(); checkLost(true); }
+  if (load()) { resetPlans(); render(true); updateFinish(); checkLost(true); }
   else newGame(pickDeal(S.draw), S.draw);
 
   // for testing
   window.owlsol = {
     get G() { return G; }, get S() { return S; }, newGame, move, drawCards, undo, hint, simpleHint, autoMove, autoPlay, locate, finish,
     winnable, render, save, celebrate, checkLost, get lost() { return lost; },
+    planned: () => { const m = planMove(); return m && gameMove(m); }, showHintFor,
   };
 })();
