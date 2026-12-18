@@ -541,7 +541,7 @@ class World {
 
   damage(t, amt, src, owner = src ? src.owner : -1) {
     if (!t || t.dead) return;
-    t.hp -= amt; t.hit = 0.12;
+    t.hp -= amt; t.hit = 0.12; t.hitAt = this.time;
     if (t.owner === 0 && owner !== 0) this.events.push({ t: 'hit', x: this.cx(t), y: this.cy(t), id: t.id });
     // an idle unit fights back, and idle units close by come to help (at most once a second)
     if (src && t.k === 'u' && !src.dead && t.order.t === 'idle' && !t.tgt && this.canHit(UNITS[t.type].hits, src)) t.tgt = src.id;
@@ -611,6 +611,8 @@ class World {
         if (b.owner === 0) this.events.push({ t: 'upgraded', id: b.id });
       }
     }
+    // mends itself slowly once nothing has hit it for a while (1% of its health a second)
+    if (this.time - (b.hitAt ?? -1e9) > REPAIR_WAIT) { const max = this.maxHp(b); if (b.hp < max) b.hp = Math.min(max, b.hp + max * 0.01 * dt); }
     if (d.make) {
       const lv = LEVEL.make[b.level - 1] * (p.ai ? DIFF[this.diff].income : 1) * (p.techs.harvest ? 1.25 : 1);
       for (const r in d.make) {

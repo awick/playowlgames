@@ -130,6 +130,7 @@ function bRange(type, level, p) {
   const a = BUILDS[type].attack;
   return a ? a.range + LEVEL.range[level - 1] + (p.techs.eyes ? 1 : 0) : 0;
 }
+const REPAIR_WAIT = 10; // seconds without a hit before a building starts to mend
 function bArea(b) { return BUILDS[b.type].area + (b.type === 'barn' ? (b.level - 1) * 3 : 0); }
 function upCost(type, level) { // to go from level to level + 1
   const c = BUILDS[type].cost, m = LEVEL.cost[level];
