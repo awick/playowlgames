@@ -270,7 +270,9 @@ class View {
     const level = b.owner === 0 || g.fogOff ? b.level : b.seenLevel || b.level;
     ctx.save();
     if (!done) ctx.globalAlpha = 0.45 + 0.4 * b.prog;
-    drawBuildingArt(ctx, b.type, x, y, w, h, color, level, time, b.hit > 0, b.tgt && b.cd > BUILDS[b.type].attack?.cd - 0.15);
+    // a schoolhouse busy while its farm learns a tech (rivals' only when you can see it)
+    const busy = b.type === 'school' && b.done && !!g.players[b.owner].learning && (b.owner === 0 || g.fogOff || g.seesRect(b));
+    drawBuildingArt(ctx, b.type, x, y, w, h, color, level, time, b.hit > 0, b.tgt && b.cd > BUILDS[b.type].attack?.cd - 0.15, busy);
     ctx.restore();
     if (!done) { // scaffolding
       ctx.strokeStyle = 'rgba(120,85,45,0.9)'; ctx.lineWidth = 2;
@@ -406,10 +408,10 @@ function bar(ctx, x, y, w, f, col) {
   ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - 1, y - 1, w + 2, 5);
   ctx.fillStyle = col; ctx.fillRect(x, y, w * Math.max(0, Math.min(1, f)), 3);
 }
-function star(ctx, x, y, r) {
+function star(ctx, x, y, r, fill = '#fde047', edge = '#78350f') {
   ctx.beginPath();
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
-  ctx.closePath(); ctx.fillStyle = '#fde047'; ctx.fill(); ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
 }
 function roundRectSub(ctx, x, y, w, h, r) {
   ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
@@ -458,7 +460,8 @@ function drawTractor(ctx, x, y, face, color, flash, time) {
 }
 
 // Each building, drawn into its rectangle. fired: a tower's owl just hooted.
-function drawBuildingArt(ctx, type, x, y, w, h, color, level, time, flash, fired) {
+// busy: a schoolhouse while a tech is being learned (the bell rings, the owl reads).
+function drawBuildingArt(ctx, type, x, y, w, h, color, level, time, flash, fired, busy) {
   ctx.lineJoin = 'round';
   const shadow = () => { ctx.fillStyle = 'rgba(0,0,0,0.28)'; roundRectPath(ctx, x + 5, y + 6, w - 4, h - 4, 6); ctx.fill(); };
   switch (type) {
@@ -523,13 +526,33 @@ function drawBuildingArt(ctx, type, x, y, w, h, color, level, time, flash, fired
       for (let yy = top + 6; yy < y + h - 6; yy += 6) { ctx.beginPath(); ctx.moveTo(x + 6, yy); ctx.lineTo(x + w - 6, yy); ctx.stroke(); }
       ctx.fillStyle = '#3f3f46'; ctx.beginPath(); ctx.moveTo(x + 2, top + 2); ctx.lineTo(x + w / 2, y + h * 0.1); ctx.lineTo(x + w - 2, top + 2); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#f1f5f9'; ctx.fillRect(x + w / 2 - 7, y + 2, 14, h * 0.16); // bell tower
-      ctx.fillStyle = '#ca8a04'; ctx.beginPath(); ctx.arc(x + w / 2, y + 9, 4, Math.PI, 0); ctx.lineTo(x + w / 2 + 5, y + 12); ctx.lineTo(x + w / 2 - 5, y + 12); ctx.fill();
+      ctx.save(); // the bell, swinging from its top while there's a lesson on
+      ctx.translate(x + w / 2, y + 5); ctx.rotate(busy ? Math.sin(time * 7) * 0.45 : 0);
+      ctx.fillStyle = '#ca8a04'; ctx.beginPath(); ctx.arc(0, 4, 4, Math.PI, 0); ctx.lineTo(5, 7); ctx.lineTo(-5, 7); ctx.fill();
+      ctx.restore();
       ctx.fillStyle = '#f1f5f9'; ctx.beginPath(); ctx.arc(x + w / 2, top + 14, 10, 0, 7); ctx.fill(); // round window with an owl reading
-      owlHead(ctx, x + w / 2, top + 15, 6.5, '#a8794f');
+      const nod = busy ? Math.max(0, Math.sin(time * 2.2)) * 1.6 : 0; // looks down at the book and back up
+      owlHead(ctx, x + w / 2, top + 15 + nod, 6.5, '#a8794f');
       ctx.fillStyle = '#1e3a8a'; ctx.fillRect(x + w / 2 - 6, top + 19, 12, 4);
+      if (busy) { // a page turning
+        const f = (time * 0.9) % 1, px = Math.cos(f * Math.PI) * 5.5;
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(x + w / 2 + Math.min(0, px), top + 18.5, Math.abs(px) + 0.5, 3);
+      }
       ctx.fillStyle = '#78350f'; ctx.fillRect(x + w / 2 - 6, y + h - 18, 12, 14);
-      for (const sx of [x + 14, x + w - 22]) { ctx.fillStyle = '#fde68a'; ctx.fillRect(sx, top + 30, 8, 10); }
+      const glow = busy ? 0.55 + 0.45 * Math.sin(time * 3) : 0;
+      for (const sx of [x + 14, x + w - 22]) {
+        ctx.fillStyle = '#fde68a'; ctx.fillRect(sx, top + 30, 8, 10);
+        if (glow) { ctx.fillStyle = `rgba(255,255,255,${glow * 0.6})`; ctx.fillRect(sx, top + 30, 8, 10); }
+      }
       flag(ctx, x + 8, top + 2, color, time);
+      if (busy) { // bits of wisdom drifting up from the bell tower
+        for (let k = 0; k < 3; k++) {
+          const f = (time * 0.45 + k / 3) % 1, sx = x + w / 2 + Math.sin((time + k * 2.1) * 2) * 6 + (k - 1) * 5, sy = y + 4 - f * 26;
+          ctx.globalAlpha = 1 - f;
+          star(ctx, sx, sy, 3 + f * 1.5, '#c4b5fd', '#5b21b6');
+          ctx.globalAlpha = 1;
+        }
+      }
       break;
     }
     case 'shed': {
