@@ -179,12 +179,19 @@ class View {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
-  // where you can build: around each of your buildings
+  // where you can build: around each of your buildings, and as far as your land owls can see
   drawArea(ctx, owner) {
-    const g = this.g;
+    const g = this.g, p = g.players[owner];
     ctx.beginPath();
     for (const b of g.ents) {
-      if (b.k !== 'b' || b.owner !== owner || b.dead || !BUILDS[b.type].area) continue;
+      if (b.owner !== owner || b.dead) continue;
+      if (b.k === 'u') {
+        if (b.air) continue;
+        const r = uSight(b.type, p) * TS; // same way round as the boxes, so the shapes join
+        ctx.moveTo(b.x * TS + r, b.y * TS); ctx.arc(b.x * TS, b.y * TS, r, 0, Math.PI * 2); ctx.closePath();
+        continue;
+      }
+      if (!BUILDS[b.type].area) continue;
       const a = bArea(b);
       roundRectSub(ctx, (b.tx - a) * TS, (b.ty - a) * TS, (b.w + a * 2) * TS, (b.h + a * 2) * TS, a * TS);
     }

@@ -99,7 +99,7 @@
     refreshSoon();
   }
   const WHY = { edge: 'Too close to the edge of the map', ground: "Can't build on trees, water or rocks", taken: 'Something is in the way',
-    unseen: "You haven't seen that ground yet", far: 'Too far from your other buildings', units: 'Enemy units are in the way' };
+    unseen: "You haven't seen that ground yet", far: 'Too far from your buildings and land owls', units: 'Enemy units are in the way' };
   function updatePlacing() {
     const pl = ui.placing;
     if (!pl || !ui.mouse.in) { if (pl) pl.spots = []; return; }
@@ -371,7 +371,7 @@
       done: () => g.buildingsOf(0).some(b => b.type === 'stand') },
     { text: 'Click your Screech Owl, the grey owl with the yellow ring.', ring: () => g.unitsOf(0).find(u => u.type === 'screech'),
       done: () => selected().some(u => u.type === 'screech') },
-    { text: 'Right-click (or Control-click) somewhere dark on the map. Your owl flies there and you see what\'s around it.',
+    { text: 'Click somewhere dark on the map. Your owl flies there and you see what\'s around it.',
       start: () => { const u = g.unitsOf(0).find(u => u.type === 'screech'); coachFrom = u ? { x: u.x, y: u.y } : null; },
       done: () => { const u = g.unitsOf(0).find(u => u.type === 'screech'); return !u || !coachFrom || Math.hypot(u.x - coachFrom.x, u.y - coachFrom.y) > 6; } },
     { text: 'Last one: build a Tool Shed, where land units are trained.', slot: 4,
@@ -398,7 +398,7 @@
       coachShown = g.coach; if (step.start) step.start(); cmdSig = '';
     }
     let text = step.text;
-    if (step.slot != null && selKind() !== 'none' && !(selKind() === 'building' && selected()[0].type === 'barn')) text = 'Press Esc (or click empty ground) so nothing is selected. ' + text;
+    if (step.slot != null && selKind() !== 'none' && !(selKind() === 'building' && selected()[0].type === 'barn')) text = (selKind() === 'units' ? 'Press Esc so nothing is selected. ' : 'Press Esc (or click empty ground) so nothing is selected. ') + text;
     $('coachStep').textContent = `Step ${g.coach + 1} of ${COACH.length}`;
     $('coachText').textContent = text;
     box.classList.remove('hidden'); $('toasts').classList.add('low');
@@ -618,6 +618,8 @@
     if (small) {
       const w = view.toWorld(box.x0, box.y0), e2 = pick(w.x, w.y);
       const now = performance.now();
+      // with your owls selected, a plain click on the ground or an enemy sends them there
+      if (selKind() === 'units' && (!e2 || e2.owner !== 0)) { orderAt(w.x, w.y, false); lastClick = { t: now, id: 0 }; return; }
       if (e2 && lastClick.id === e2.id && now - lastClick.t < 350) { // double-click: all of that kind on screen
         const same = g.ents.filter(o => o.owner === e2.owner && o.type === e2.type && o.k === e2.k && !o.dead && g.shows(o) && onScreen(o));
         select(e2.owner === 0 ? same : [e2]);

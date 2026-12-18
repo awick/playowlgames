@@ -52,7 +52,7 @@
   </header>
 
   <main id="stage">
-    <canvas id="view" aria-label="The farms. Drag to select your units, right-click (or Control-click) to send them."></canvas>
+    <canvas id="view" aria-label="The farms. Drag to select your units, then click where to send them."></canvas>
     <div id="toasts" class="toasts" aria-live="polite"></div>
     <div id="tip" class="tip hidden"></div>
     <div id="coach" class="coach hidden" aria-live="polite"><small id="coachStep"></small><span id="coachText"></span></div>
@@ -121,7 +121,7 @@
     <li><b>Schoolhouses</b> make wisdom, for the <b>tech tree</b>, where you learn one tech at a time (30 to 60 seconds each). Beating the other farms' units and buildings gives wisdom too.</li>
     <li>The <b>Tool Shed</b> trains land units and the <b>Roost</b> trains flying owls.</li>
     <li><b>Lookout towers</b> shoot at anything close. <b>Hay bale walls</b> stop land units (yours too), so leave a gap. Drag to build a line of them.</li>
-    <li>You can only build near your other buildings: the light blue area while you're placing one.</li>
+    <li>You can only build near your buildings, or where one of your land owls can see: the light blue area while you're placing one.</li>
     <li>Click a building and press <b>Upgrade</b> to take it to level 2 or 3 (after Carpentry and Masonry in the tech tree). Upgraded buildings make more, train faster, shoot harder and have more health.</li>
   </ul>
   <h3>Units</h3>
@@ -132,8 +132,8 @@
   </ul>
   <h3>Mouse</h3>
   <ul>
-    <li>Click a unit or building to select it. Drag a box to select a group. Shift-click adds or removes. Double-click selects all of that kind on screen.</li>
-    <li>Right-click the ground to move there, or an enemy to attack it. With a Tool Shed or Roost selected, right-click sets where new units go. On a Mac, Control-click (or Command-click) does the same as a right-click.</li>
+    <li>Click a unit or building to select it. Drag a box to select a group. Shift-click adds or removes. Double-click selects all of that kind on screen. Esc selects nothing.</li>
+    <li>With owls selected, click the ground to send them there, or an enemy to attack it. Right-click does the same, and with a Tool Shed or Roost selected it sets where new units go. On a Mac, Control-click (or Command-click) does the same as a right-click.</li>
     <li>Drag the small map or the buttons by the dotted strip on their left to put them anywhere on the screen. Double-click the strip to put one back.</li>
     <li>On a trackpad, drag with two fingers to move around and pinch to zoom. The mouse wheel zooms. Drag with the middle button, or use the arrow keys, to move around. Click or drag on the small map to jump there.</li>
   </ul>
@@ -154,10 +154,10 @@
 <script src="../defense/js/data.js?v=41"></script>
 <script src="../defense/js/render.js?v=41"></script>
 <script src="js/rules.js?v=4"></script>
-<script src="js/sim.js?v=2"></script>
+<script src="js/sim.js?v=3"></script>
 <script src="js/ai.js?v=3"></script>
-<script src="js/draw.js?v=1"></script>
-<script src="js/main.js?v=7"></script>
+<script src="js/draw.js?v=2"></script>
+<script src="js/main.js?v=8"></script>
 <script src="../defense/js/inapp.js?v=1"></script>
 <script src="../defense/js/og.js?v=3"></script>
 </body>

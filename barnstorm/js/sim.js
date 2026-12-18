@@ -137,10 +137,13 @@ class World {
     }
     return '';
   }
+  // Near one of your buildings, or where one of your land owls can see.
   inArea(owner, x, y) {
-    for (const b of this.ents) {
-      if (b.k !== 'b' || b.owner !== owner || b.dead || !BUILDS[b.type].area) continue;
-      if (this.gapB(b, x, y) <= bArea(b)) return true;
+    const p = this.players[owner];
+    for (const e of this.ents) {
+      if (e.owner !== owner || e.dead) continue;
+      if (e.k === 'b') { if (BUILDS[e.type].area && this.gapB(e, x, y) <= bArea(e)) return true; }
+      else if (!e.air && Math.hypot(e.x - x, e.y - y) <= uSight(e.type, p)) return true;
     }
     return false;
   }
