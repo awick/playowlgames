@@ -92,7 +92,7 @@
   // ---- placing buildings -------------------------------------------------------------------
   function startPlacing(type) {
     const p = g.players[0];
-    if (!g.cost(BUILDS[type].cost, p)) { toast(shortOf(BUILDS[type].cost, p), 'bad'); return; }
+    if (!g.cost(bCost(type, p), p)) { toast(shortOf(bCost(type, p), p), 'bad'); return; }
     ui.placing = { type, spots: [], drag: null };
     ui.aim = null;
     updatePlacing();
@@ -112,7 +112,8 @@
     pl.spots = tiles.map(t => {
       const why = g.whyNot(pl.type, 0, t.x, t.y);
       let ok = !why;
-      if (ok) { grain -= d.cost.grain || 0; coins -= d.cost.coins || 0; if (grain < 0 || coins < 0) ok = false; }
+      const c = bCost(pl.type, g.players[0]);
+      if (ok) { grain -= c.grain || 0; coins -= c.coins || 0; if (grain < 0 || coins < 0) ok = false; }
       return { x: t.x, y: t.y, ok, why };
     });
   }
@@ -130,7 +131,7 @@
     let n = 0, why = '';
     for (const s of pl.spots) {
       if (s.ok && g.build(pl.type, 0, s.x, s.y)) n++;
-      else if (!why) why = s.why ? WHY[s.why] : shortOf(BUILDS[pl.type].cost, g.players[0]);
+      else if (!why) why = s.why ? WHY[s.why] : shortOf(bCost(pl.type, g.players[0]), g.players[0]);
     }
     if (!n && why) toast(why, 'bad');
     pl.drag = null;
@@ -142,11 +143,16 @@
   // ---- the buttons (bottom right) ------------------------------------------------------------
   function slots() {
     const out = Array(12).fill(null), p = g.players[0], kind = selKind(), s = selected();
-    const buildMenu = () => BUILD_MENU.forEach((type, i) => {
-      const d = BUILDS[type];
-      out[i] = { key: BUILD_KEYS[type], icon: iconFor('b', type), name: d.name, cost: d.cost, text: d.blurb, poor: !g.cost(d.cost, p),
-        on: ui.placing && ui.placing.type === type, act: () => startPlacing(type) };
-    });
+    const buildMenu = () => {
+      BUILD_MENU.forEach((type, i) => {
+        const d = BUILDS[type];
+        out[i] = { key: BUILD_KEYS[type], icon: iconFor('b', type), name: d.name, cost: d.cost, text: d.blurb, poor: !g.cost(d.cost, p),
+          on: ui.placing && ui.placing.type === type, act: () => startPlacing(type) };
+      });
+      if (p.homeless) out[7] = { key: 'b', icon: iconFor('b', 'barn'), name: 'New barn', cost: bCost('barn', p), poor: !g.cost(bCost('barn', p), p),
+        text: 'Your barn fell. Put up a new one before time runs out, or your farm is out.',
+        on: ui.placing && ui.placing.type === 'barn', act: () => startPlacing('barn') };
+    };
     if (kind === 'none' || kind === 'enemy') { if (p.alive) buildMenu(); return out; }
     if (kind === 'units') {
       out[4] = { key: 'a', svg: '<path d="M5 19L19 5M14 5h5v5"/><path d="M5 14l5 5"/>', name: 'Attack-move', text: 'Then click where to go. They fight anything they meet on the way.',
@@ -380,6 +386,15 @@
   let coachFrom = null, coachShown = -1;
   function coach() {
     const box = $('coach');
+    const hl = g && running && !ended && g.players[0].alive && g.players[0].homeless;
+    box.classList.toggle('alarm', !!hl);
+    if (hl && g.coach == null) { // your barn fell: how long you have to start a new one
+      const c = bCost('barn', g.players[0]);
+      $('coachStep').textContent = `Your barn fell · ${clock(Math.max(0, hl.until - g.time))} left`;
+      $('coachText').textContent = `Press B and build a new one (${fmt(c.grain)} grain, ${fmt(c.coins)} coins), or your farm is out.`;
+      box.classList.remove('hidden'); $('toasts').classList.add('low'); ui.coachRing = null;
+      return;
+    }
     if (!g || g.coach == null || !running || ended) {
       box.classList.add('hidden'); $('toasts').classList.remove('low'); ui.coachRing = null; coachShown = -1;
       return;
@@ -549,6 +564,9 @@
         const onScreen = s.x > 0 && s.y > 0 && s.x < view.w && s.y < view.h - HUD;
         if (g.time - alertAt > 15 && !onScreen) { toast('Your farm is under attack (Space to look)', 'bad'); view.pings.push({ x: ev.x, y: ev.y, t: 0 }); }
         if (!onScreen || g.time - alertAt > 15) alertAt = g.time;
+      } else if (ev.t === 'barnDown') {
+        if (ev.owner !== 0) toast(`${TEAMS[ev.owner].name}'s barn is down`, 'good');
+        else { if (ui.placing && ui.placing.type !== 'barn') ui.placing = null; cmdSig = ''; }
       } else if (ev.t === 'fell') {
         g.lastFell = ev;
         if (ev.owner !== 0) toast(`${TEAMS[ev.owner].name} is out`, 'good');
@@ -721,7 +739,12 @@
       if (idle.length) select(idle); else toast('No idle units');
       return;
     }
-    if (k === 'b' && !e.ctrlKey && !e.altKey) { const b = g.get(g.players[0].barn); if (b) { view.centerOn(b.tx + 2, b.ty + 2, HUD); select([b]); } return; }
+    if (k === 'b' && !e.ctrlKey && !e.altKey) {
+      const b = g.get(g.players[0].barn);
+      if (b) { view.centerOn(b.tx + 2, b.ty + 2, HUD); select([b]); }
+      else if (g.players[0].homeless) { if (g.cost(bCost('barn', g.players[0]), g.players[0])) select([]); startPlacing('barn'); renderCmds(); }
+      return;
+    }
     if (k === ' ') { e.preventDefault(); if (ui.alert) view.centerOn(ui.alert.x, ui.alert.y, HUD); return; }
     if (k === '+' || k === '=') { view.cam.z = Math.min(1.6, view.cam.z * 1.15); return; }
     if (k === '-') { view.cam.z = Math.max(0.55, view.cam.z / 1.15); return; }

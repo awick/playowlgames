@@ -33,7 +33,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../defense/og.css?v=4">
-<link rel="stylesheet" href="barnstorm.css?v=4">
+<link rel="stylesheet" href="barnstorm.css?v=5">
 </head>
 <body>
 <div id="app">
@@ -114,7 +114,7 @@
 
 <template id="ogHelp">
   <h2>How to play Barnstorm</h2>
-  <p>Each farm has a barn. Knock down every other farm's barn to win. If yours falls, you lose. A farm whose barn falls is out, and everything it has goes with it.</p>
+  <p>Each farm has a barn. Knock down every other farm's barn to win. When a barn falls, its farm has 30 seconds to start a new one, anywhere it can build. The first new barn costs 500 grain and 500 coins, and each one after that costs twice as much. A farm that doesn't is out, and everything it has goes with it. That goes for the rival farms too.</p>
   <h3>Your farm</h3>
   <ul>
     <li><b>Cornfields</b> grow grain. <b>Farm stands</b> sell it for coins. Your barn makes a little of both.</li>
@@ -146,7 +146,7 @@
     <li>With a building selected: <b>Q</b>, <b>W</b>, <b>E</b> train its units, <b>U</b> upgrades it, <b>Delete</b> tears it down.</li>
     <li><b>Ctrl + A</b> selects all your units, and <b>I</b> the ones with nothing to do.</li>
     <li><b>Ctrl + 1</b> to <b>9</b> saves a group; <b>1</b> to <b>9</b> picks it again (twice to look at it).</li>
-    <li><b>B</b> goes to your barn. <b>Space</b> goes to the last fight at your farm. <b>K</b> (or the button on a schoolhouse) opens and closes the tech tree (the game keeps going while it's open). <b>P</b> pauses. <b>Esc</b> cancels. The arrow keys scroll, and <b>+</b> and <b>-</b> zoom.</li>
+    <li><b>B</b> goes to your barn (or, if it fell, starts placing a new one). <b>Space</b> goes to the last fight at your farm. <b>K</b> (or the button on a schoolhouse) opens and closes the tech tree (the game keeps going while it's open). <b>P</b> pauses. <b>Esc</b> cancels. The arrow keys scroll, and <b>+</b> and <b>-</b> zoom.</li>
   </ul>
   <h3>Rival farms</h3>
   <p>They build, learn and attack on their own, and fight each other as well as you. On Hard they make more and attack sooner, with bigger waves.</p>
@@ -154,11 +154,11 @@
 </template>
 <script src="../defense/js/data.js?v=41"></script>
 <script src="../defense/js/render.js?v=41"></script>
-<script src="js/rules.js?v=5"></script>
-<script src="js/sim.js?v=4"></script>
-<script src="js/ai.js?v=3"></script>
+<script src="js/rules.js?v=6"></script>
+<script src="js/sim.js?v=5"></script>
+<script src="js/ai.js?v=4"></script>
 <script src="js/draw.js?v=3"></script>
-<script src="js/main.js?v=9"></script>
+<script src="js/main.js?v=10"></script>
 <script src="../defense/js/inapp.js?v=1"></script>
 <script src="../defense/js/og.js?v=3"></script>
 </body>

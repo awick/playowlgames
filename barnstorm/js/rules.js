@@ -59,7 +59,9 @@ const UNIT_KEYS = Object.keys(UNITS);
 const BUILDS = {
   barn:   { name: 'Barn', w: 4, h: 4, hp: 3000, sight: 10, area: 12, make: { grain: 1.5, coins: 1.5, wisdom: 0.05 },
             attack: { dmg: 8, cd: 1, range: 6, hits: 'both' }, cost: { grain: 300, coins: 300 }, time: 0,
-            blurb: 'Your home. If it falls, you lose. Owls in the loft hoot at anything close.' },
+            // after a barn falls, its farm has `wait` seconds to start a new one, for `cost`
+            rebuild: { cost: { grain: 500, coins: 500 }, time: 40, wait: 30 },
+            blurb: 'Your home. If it falls, build a new one fast or you lose. Owls in the loft hoot at anything close.' },
   field:  { name: 'Cornfield', w: 3, h: 3, hp: 300, sight: 4, area: 5, make: { grain: 1.4 }, cost: { coins: 60 }, time: 12,
             blurb: 'Grows grain.' },
   stand:  { name: 'Farm Stand', w: 2, h: 2, hp: 350, sight: 4, area: 5, make: { coins: 1.6 }, cost: { grain: 70, coins: 10 }, time: 12,
@@ -129,6 +131,12 @@ function bSight(type, p) { return BUILDS[type].sight + (p.techs.eyes ? 2 : 0); }
 function bRange(type, level, p) {
   const a = BUILDS[type].attack;
   return a ? a.range + LEVEL.range[level - 1] + (p.techs.eyes ? 1 : 0) : 0;
+}
+// what placing one costs for farm p: each new barn costs twice the one before
+function bCost(type, p) {
+  if (type !== 'barn') return BUILDS[type].cost;
+  const c = BUILDS.barn.rebuild.cost, m = 2 ** (p.rebuilds || 0);
+  return { grain: c.grain * m, coins: c.coins * m };
 }
 const REPAIR_WAIT = 10; // seconds without a hit before a building starts to mend
 function bArea(b) { return BUILDS[b.type].area + (b.type === 'barn' ? (b.level - 1) * 3 : 0); }

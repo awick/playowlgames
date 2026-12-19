@@ -158,6 +158,8 @@ div.set { align-items: center; justify-content: space-between; cursor: default; 
   padding: 10px 16px 11px; border-radius: 10px; background: rgba(36, 30, 14, 0.96); border: 1px solid #a16207;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); font-size: 15px; text-align: center; pointer-events: none; }
 .coach small { display: block; color: #fde68a; font-weight: 700; font-size: 12px; margin-bottom: 2px; }
+.coach.alarm { background: rgba(48, 16, 14, 0.96); border-color: #dc2626; }
+.coach.alarm small { color: #fca5a5; font-size: 13px; }
 .toasts.low { top: 86px; }
 .cmd.coach-on { animation: coachGlow 1s ease-in-out infinite alternate; border-color: #fde047; }
 @keyframes coachGlow { from { box-shadow: 0 0 0 1px #fde047, 0 0 4px #fde047; } to { box-shadow: 0 0 0 2px #fde047, 0 0 16px #facc15; } }

@@ -148,10 +148,13 @@ class World {
     return false;
   }
   build(type, owner, tx, ty) {
-    const p = this.players[owner], d = BUILDS[type];
-    if (!p.alive || this.whyNot(type, owner, tx, ty) || !this.cost(d.cost, p)) return null;
-    this.pay(d.cost, p);
-    return this.addBuilding(type, owner, tx, ty, false);
+    const p = this.players[owner], c = bCost(type, p);
+    if (!p.alive || this.whyNot(type, owner, tx, ty) || !this.cost(c, p)) return null;
+    if (type === 'barn' && !p.homeless) return null; // only to replace one that fell
+    this.pay(c, p);
+    const b = this.addBuilding(type, owner, tx, ty, false);
+    if (type === 'barn') { p.barn = b.id; p.homeless = null; p.rebuilds = (p.rebuilds || 0) + 1; }
+    return b;
   }
   canUpgrade(b) {
     const p = this.players[b.owner], need = LEVEL.need[b.level];
@@ -268,6 +271,7 @@ class World {
         if (p.brain.next <= 0) { p.brain.next = DIFF[this.diff].think; aiThink(this, p); }
       }
     }
+    for (const p of this.players) if (p.alive && p.homeless && this.time >= p.homeless.until) this.fall(p.id, p.homeless.by);
     for (const p of this.players) {
       if (!p.learning || !p.alive) continue;
       p.learning.t += dt;
@@ -567,7 +571,7 @@ class World {
         k.wisdom += ((c.grain || 0) + (c.coins || 0)) / 60 + (e.type === 'barn' ? 10 : 0);
         k.stats.razed++;
       }
-      if (e.type === 'barn') this.fall(e.owner, by);
+      if (e.type === 'barn') this.barnDown(e.owner, by);
     } else {
       p.stats.lost++;
       this.fx.push({ k: 'puff', x: e.x, y: e.y, air: e.air, t: 0, life: 0.8, seed: e.id });
@@ -578,11 +582,19 @@ class World {
       }
     }
   }
-  // a barn fell: that farm is out, and everything it has scatters over the next few seconds
+  // a barn fell: its farm has a little while to start a new one
+  barnDown(owner, by) {
+    const p = this.players[owner];
+    if (!p.alive) return;
+    p.barn = 0;
+    p.homeless = { until: this.time + BUILDS.barn.rebuild.wait, by };
+    this.events.push({ t: 'barnDown', owner, by });
+  }
+  // no new barn in time: that farm is out, and everything it has scatters over the next few seconds
   fall(owner, by) {
     const p = this.players[owner];
     if (!p.alive) return;
-    p.alive = false;
+    p.alive = false; p.homeless = null;
     for (const e of this.ents) if (e.owner === owner && !e.dead) e.doom = this.time + 0.5 + Math.random() * 2.5;
     this.events.push({ t: 'fell', owner, by });
     const alive = this.players.filter(q => q.alive);
@@ -594,7 +606,7 @@ class World {
     const d = BUILDS[b.type], p = this.players[b.owner];
     if (!b.done) {
       const before = b.prog;
-      b.prog = Math.min(1, b.prog + dt / d.time);
+      b.prog = Math.min(1, b.prog + dt / (b.type === 'barn' ? d.rebuild.time : d.time));
       b.hp += bMaxHp(b.type, 1, p) * 0.9 * (b.prog - before);
       if (b.prog >= 1) {
         b.done = true; p.stats.built++;

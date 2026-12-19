@@ -31,7 +31,17 @@ function aiWants(g, t, rich) {
 function aiThink(g, p) {
   const D = DIFF[g.diff], br = p.brain, t = g.time;
   const barn = g.get(p.barn);
-  if (!barn) return;
+  if (!barn) { // it fell: put up a new one near the old spot if there's the money, and defend meanwhile
+    const home = { type: 'barn', level: 1, tx: p.start.x - 2, ty: p.start.y - 2 };
+    if (p.homeless && g.cost(bCost('barn', p), p)) {
+      // wait for the attackers to leave, unless time's nearly up
+      const spot = aiSpot(g, p, 'barn', home);
+      const foes = spot && g.ents.some(e => e.k === 'u' && !e.dead && e.owner !== p.id && Math.hypot(e.x - spot.x - 2, e.y - spot.y - 2) < 11);
+      if (spot && (!foes || p.homeless.until - g.time < 8)) g.build('barn', p.id, spot.x, spot.y);
+    }
+    if (!g.get(p.barn)) { aiArmy(g, p, home, g.buildingsOf(p.id)); return; }
+    return aiThink(g, p);
+  }
   const mine = g.buildingsOf(p.id);
   const count = type => mine.filter(b => b.type === type).length;
 
@@ -137,7 +147,9 @@ function aiNearestFoe(g, p, x, y) {
   let best = null, bd = 1e9;
   for (const q of g.players) {
     if (q.id === p.id || !q.alive) continue;
-    const b = g.get(q.barn);
+    // its barn, or while that's down, whatever of it is closest
+    let b = g.get(q.barn);
+    if (!b) for (const o of g.buildingsOf(q.id)) if (!b || Math.hypot(o.tx - x, o.ty - y) < Math.hypot(b.tx - x, b.ty - y)) b = o;
     if (!b) continue;
     const d = Math.hypot(b.tx + 2 - x, b.ty + 2 - y) * (0.8 + Math.random() * 0.4);
     if (d < bd) { bd = d; best = b; }
