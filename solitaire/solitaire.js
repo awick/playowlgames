@@ -699,7 +699,7 @@
     if (!S.sad || G.done || typeof Worker === 'undefined') return;
     checkT = setTimeout(() => {
       if (!checker) {
-        try { checker = new Worker('hint-worker.js?v=5'); } catch (e) { return; }
+        try { checker = new Worker('hint-worker.js?v=6'); } catch (e) { return; }
         checker.onmessage = e => {
           checking = false;
           if (e.data.id !== checkJob || G.done) return;
@@ -730,16 +730,15 @@
     plan.keys.forEach((k, i) => lines.set(k, { moves, i }));
   }
   function resetPlans() { plan = null; undoTo = null; stuck = new Set(); lines = new Map(); start = E.planKey(E.deal(G.n)); }
-  const winnableKey = k => k === start || lines.has(k);
+  // on a known winning line, with the deck where the rest of that line can still reach it
+  function lineAt(pos) {
+    const at = lines.get(E.planKey(pos));
+    return at && E.lineFits(pos, at.moves, at.i, G.draw) ? at : null;
+  }
+  const winnableAt = pos => E.planKey(pos) === start || !!lineAt(pos);
   function planMove() {
-    const pos = solverPos(), at = lines.get(E.planKey(pos));
-    if (!at) return null;
-    const m = at.moves[at.i];
-    if (m.k === 'talon') {
-      const t = E.toSolver(pos);
-      if (!E.reach(t.T, t.w, G.draw).includes(m.p)) return null;
-    }
-    return m;
+    const at = lineAt(solverPos());
+    return at ? at.moves[at.i] : null;
   }
   function hint() {
     if (busy || G.done || pending) return;
@@ -752,7 +751,7 @@
     $('#btnHint').classList.add('thinking');
     if (!worker && typeof Worker !== 'undefined') {
       try {
-        worker = new Worker('hint-worker.js?v=5');
+        worker = new Worker('hint-worker.js?v=6');
         worker.onmessage = e => finishHint(e.data.id, e.data.r);
         worker.onerror = () => { worker = null; if (pending) finishHint(pending.id, E.solve(solverPos(), G.draw, 100000)); };
       } catch (err) { worker = null; }
@@ -800,7 +799,7 @@
     if (look) {
       undoTo = null;
       for (let i = hist.length - 1; i >= 0; i--) {
-        if (winnableKey(E.planKey(solverPos(JSON.parse(hist[i]))))) {
+        if (winnableAt(solverPos(JSON.parse(hist[i])))) {
           const path = new Set([here]);
           for (let j = i + 1; j < hist.length; j++) path.add(E.planKey(solverPos(JSON.parse(hist[j]))));
           undoTo = { i, snap: hist[i], path };

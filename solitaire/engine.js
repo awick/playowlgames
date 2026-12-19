@@ -318,7 +318,12 @@
     return keys;
   }
 
-  const api = { suitOf, rankOf, isRed, fitsOn, deal, solve, toSolver, reach, planKey, lineKeys };
+  // Can the rest of a line, from move i, still be played from this table? Two tables
+  // with the same plan key can have the deck turned to different places, and with draw 3
+  // that changes which deck cards the line can reach.
+  const lineFits = (pos, moves, i, draw) => draw === 1 || fine(toSolver(pos), moves, i, draw);
+
+  const api = { suitOf, rankOf, isRed, fitsOn, deal, solve, toSolver, reach, planKey, lineKeys, lineFits };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OwlSolitaire = api;
 })(this);

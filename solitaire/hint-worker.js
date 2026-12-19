@@ -3,7 +3,7 @@
    search, so it's only reported when it's certain. With `avoid` (hints), it first
    looks for a win that doesn't go back through those earlier positions. `goal` is a
    winning line found before: getting back onto it counts as a win. */
-importScripts('engine.js?v=5');
+importScripts('engine.js?v=6');
 onmessage = e => {
   const { id, pos, draw, maxNodes, maxMs, sure, avoid, goal } = e.data;
   const t = Date.now(), left = () => maxMs && Math.max(1000, maxMs - (Date.now() - t));
