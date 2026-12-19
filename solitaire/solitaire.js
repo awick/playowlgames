@@ -1080,9 +1080,51 @@
       <h3>Draw ${G.draw} stats</h3>
       ${statsHTML(G.draw)}
       <button class="go" id="winNext">Next deal</button>
-      <button class="go alt" id="winAgain">Play this deal again</button>`);
+      <button class="go alt" id="winAgain">Play this deal again</button>
+      ${dealHTML()}`);
+    hookDeal();
     $('#winNext').addEventListener('click', () => { closeSheet(); nextDeal(); });
     $('#winAgain').addEventListener('click', () => { closeSheet(); newGame(G.n, G.draw); });
+  }
+
+  /* The deal number: copy it, or type one in to play it (in the draw mode the next deal uses). */
+  function dealHTML() {
+    return `<h3>Deal</h3>
+      <div class="deal-row"><span>This is deal <b>#${G.n}</b></span><button type="button" class="mini" id="copyDeal">Copy</button></div>
+      <form class="deal-row" id="goDeal"><input id="dealNum" type="text" inputmode="numeric" autocomplete="off" placeholder="Deal number" aria-label="Deal number to play"><button class="mini">Play</button></form>
+      <p class="small" id="dealMsg">${G.counted && !G.done ? 'Playing another deal counts this game as a loss.' : ''}</p>`;
+  }
+  function hookDeal() {
+    $('#copyDeal').addEventListener('click', () => copyText(String(G.n)).then(ok => toast(ok ? `Copied deal #${G.n}` : `This is deal #${G.n}`)));
+    $('#goDeal').addEventListener('submit', e => {
+      e.preventDefault();
+      const n = +$('#dealNum').value.replace(/[^0-9]/g, ''), d = S.draw, list = winnable(d);
+      const msg = t => { $('#dealMsg').textContent = t; };
+      if (list && !list.includes(n)) {
+        const max = list[list.length - 1];
+        if (!(n >= 1 && n <= max)) return msg(`Pick a number from 1 to ${max}.`);
+        const near = list.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a);
+        return msg(`Deal ${n} can't be won in draw ${d}. Deal ${near} can.`);
+      }
+      if (!(n >= 1)) return msg('Type a deal number.');
+      closeSheet();
+      if (G && !G.done) abandon();
+      newGame(n, d);
+      toast(`Deal #${n}`);
+    });
+  }
+  function copyText(t) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(() => true, () => copyOld(t));
+    return Promise.resolve(copyOld(t));
+  }
+  function copyOld(t) {
+    const a = document.createElement('textarea');
+    a.value = t; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0';
+    document.body.appendChild(a); a.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { /* no clipboard */ }
+    a.remove();
+    return ok;
   }
 
   function nextDeal() {
@@ -1096,7 +1138,9 @@
     openSheet(`<h2>New deal?</h2>
       <p>This game is still going. Starting a new one counts it as a loss in your stats.</p>
       <button class="go" id="yesNew">Deal again</button>
-      <button class="go alt" id="noNew">Keep playing</button>`);
+      <button class="go alt" id="noNew">Keep playing</button>
+      ${dealHTML()}`);
+    hookDeal();
     $('#yesNew').addEventListener('click', () => { closeSheet(); nextDeal(); });
     $('#noNew').addEventListener('click', closeSheet);
   }
@@ -1109,6 +1153,7 @@
       <h3>Draw</h3>
       <div class="seg"><button data-d="1" class="${d === 1 ? 'on' : ''}">Draw 1</button><button data-d="3" class="${d === 3 ? 'on' : ''}">Draw 3</button></div>
       <p class="small" id="drawNote">${pending ? `Your next deal will be draw ${d}.` : d === 1 ? 'Turn over one card at a time. Easier.' : 'Turn over three at a time; only the top one can be played. Harder.'}</p>
+      ${dealHTML()}
       <h3>Highlight cards that can go up</h3>
       <div class="seg glow"><button data-g="1" class="${S.glow ? 'on' : ''}">On</button><button data-g="0" class="${S.glow ? '' : 'on'}">Off</button></div>
       <p class="small">A card that can go to the foundations right now glows green. Double-tap it to send it up, or tap <b>Auto</b> to send up everything that can go.</p>
@@ -1135,8 +1180,9 @@
       <p>Get all the cards onto the four foundations in the top right, ace up to king, one suit each. In the seven piles, build down in alternating colors (a red 6 on a black 7). Only a king goes in an empty pile.</p>
       <p>Drag cards, or tap a card and then tap where it should go. <b>Double-tap (or double-click) a card</b> to send it where it fits best. Tap the deck for more cards; when it runs out, tap the empty spot to turn the deck over.</p>
       <p><b>Auto</b> (or the A key) sends every face-up card that can go to the foundations, one after another, and stops when none can. It doesn't draw from the deck, and one Undo takes the whole run back.</p>
-      <p class="small">Every deal can be won: a computer played each one through before it was added. This is deal #${G.n}.</p>
+      <p class="small">Every deal can be won: a computer played each one through before it was added.</p>
       <button class="go alt" id="restart">Restart this deal</button>`);
+    hookDeal();
     document.querySelectorAll('.seg.glow button').forEach(b => b.addEventListener('click', () => {
       S.glow = b.dataset.g === '1';
       document.querySelectorAll('.seg.glow button').forEach(x => x.classList.toggle('on', x === b));

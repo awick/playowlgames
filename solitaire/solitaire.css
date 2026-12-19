@@ -222,3 +222,14 @@ table.points td:last-child { text-align: right; font-family: "IBM Plex Mono", mo
 body.sad-owls { --sd: inline; --hp: none; --pp: 2.6px; }
 /* the owl on the card backs is a picture, so it has its own sad copy */
 body.sad-owls .card .back { background-image: url("back-sad.svg"); }
+.deal-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.deal-row span { flex: 1; color: #d7e3db; }
+.deal-row input {
+  flex: 1; min-width: 0; padding: 10px 12px;
+  border-radius: 10px; border: 1px solid var(--line); background: #0f1d16; color: var(--text);
+  font: 600 16px/1.2 inherit;
+}
+.mini {
+  padding: 10px 18px; border-radius: 10px; border: 1px solid var(--line);
+  background: #1f3a2e; color: var(--text); font-weight: 700; cursor: pointer;
+}
