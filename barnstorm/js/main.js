@@ -159,6 +159,11 @@
         on: ui.aim === 'amove', act: () => { ui.aim = 'amove'; refreshSoon(); } };
       out[5] = { key: 's', svg: '<rect x="6" y="6" width="12" height="12" rx="2"/>', name: 'Stop', text: 'Stop where they are.', act: () => g.command(myUnits(), 'stop') };
       out[6] = { key: 'h', svg: '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>', name: 'Hold', text: 'Stay put and only fight what comes in range.', act: () => g.command(myUnits(), 'hold') };
+      out[7] = { key: 'e', svg: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>', name: 'Explore',
+        text: "Go and look at ground you haven't seen yet, each to a different place. They don't stop to fight.",
+        act: () => g.command(myUnits(), 'explore') };
+      out[8] = { key: 'd', svg: '<path d="M4 17c3 0 3-5 6-5s3 5 6 5 3-8 5-10"/><circle cx="4" cy="17" r="1.5"/>', name: 'Wander',
+        text: 'Roam from spot to spot around here, fighting anything they meet.', act: () => g.command(myUnits(), 'wander') };
       return out;
     }
     const b = s[0], d = BUILDS[b.type];
@@ -570,6 +575,8 @@
       } else if (ev.t === 'fell') {
         g.lastFell = ev;
         if (ev.owner !== 0) toast(`${TEAMS[ev.owner].name} is out`, 'good');
+      } else if (ev.t === 'explored') {
+        toast("There's nothing left to explore");
       } else if (ev.t === 'tech') {
         toast(`Learned ${TECH[ev.id].name}`, 'good');
       }
@@ -717,16 +724,23 @@
     if (k === 'p') { setPaused(!paused); return; }
     if (paused) return;
     if (k === 'a' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); select(g.unitsOf(0)); return; } // all your units
-    if (e.metaKey && !/^[1-9]$/.test(k)) return;
-    if (/^[1-9]$/.test(k)) {
+    // groups: Shift (or Ctrl) and a number saves the selected units, the number picks them again.
+    // e.code, since Shift turns 1 into ! and so on
+    const digit = (/^Digit([1-9])$/.exec(e.code) || /^Numpad([1-9])$/.exec(e.code) || [])[1];
+    if (e.metaKey && !digit) return;
+    if (digit) {
       e.preventDefault();
-      if (e.ctrlKey || e.metaKey) { ui.groups[k] = myUnits().map(u => u.id); toast(`Group ${k} saved`); return; }
-      const list = (ui.groups[k] || []).map(id => g.get(id)).filter(Boolean);
-      if (!list.length) return;
+      if (e.shiftKey || e.ctrlKey || e.metaKey) {
+        const ids = myUnits().map(u => u.id);
+        if (!ids.length) { toast('Select some units first'); return; }
+        ui.groups[digit] = ids; toast(`Group ${digit} saved (${ids.length} unit${ids.length > 1 ? 's' : ''})`); return;
+      }
+      const list = (ui.groups[digit] || []).map(id => g.get(id)).filter(u => u && !u.dead);
+      if (!list.length) { toast(`Group ${digit} is empty. Select units and press Shift + ${digit}`); return; }
       select(list);
       const now = performance.now();
-      if (groupTap.n === k && now - groupTap.t < 400) view.centerOn(list.reduce((s, u) => s + u.x, 0) / list.length, list.reduce((s, u) => s + u.y, 0) / list.length, HUD);
-      groupTap = { n: k, t: now };
+      if (groupTap.n === digit && now - groupTap.t < 400) view.centerOn(list.reduce((s, u) => s + u.x, 0) / list.length, list.reduce((s, u) => s + u.y, 0) / list.length, HUD);
+      groupTap = { n: digit, t: now };
       return;
     }
     if (k === 'escape') {

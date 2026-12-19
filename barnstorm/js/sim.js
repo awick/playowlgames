@@ -235,6 +235,10 @@ class World {
       }
       return;
     }
+    if (t === 'explore' || t === 'wander') { // they pick their own spots as they go (see roam)
+      for (const u of units) { u.order = { t, x: null, y: null, cx: u.x, cy: u.y, skip: [] }; u.tgt = 0; u.path = null; u.stuck = 0; }
+      return;
+    }
     if (t === 'stop' || t === 'hold') {
       for (const u of units) { u.order = { t: t === 'hold' ? 'hold' : 'idle' }; u.tgt = 0; u.path = null; u.home = { x: u.x, y: u.y }; }
       return;
@@ -340,7 +344,7 @@ class World {
     if (o.t === 'attack') {
       t = this.get(o.id);
       if (!t) { u.order = { t: 'idle' }; u.home = { x: u.x, y: u.y }; }
-    } else if (o.t !== 'move') {
+    } else if (o.t !== 'move' && o.t !== 'explore') { // explorers don't stop to fight
       u.scan -= dt;
       if (u.scan <= 0 && (!t || t.k === 'b')) {
         u.scan = 0.3 + Math.random() * 0.2;
@@ -375,6 +379,68 @@ class World {
         u.order = { t: 'idle' }; u.home = { x: u.x, y: u.y }; u.path = null;
       }
     }
+    if (o.t === 'explore' || o.t === 'wander') this.roam(u, o, dt);
+  }
+
+  /* Explore: head for the nearest ground you haven't seen (each owl a different patch),
+     and on to the next once it's in sight; idle when there's none left. Wander: drift
+     from one random spot to the next around where it was sent, fighting what it meets. */
+  roam(u, o, dt) {
+    const N = this.N, exp = this.explored, mine = u.owner === 0;
+    const seen = (x, y) => !mine || exp[Math.floor(y) * N + Math.floor(x)];
+    if (o.x != null && o.t === 'explore' && seen(o.x, o.y)) o.x = null; // in sight now: on to the next
+    if (o.x == null) {
+      const s = o.t === 'explore' ? this.exploreSpot(u, o) : this.wanderSpot(u, o);
+      if (!s) {
+        u.order = { t: 'idle' }; u.home = { x: u.x, y: u.y }; u.path = null;
+        if (mine && o.t === 'explore') this.events.push({ t: 'explored' });
+        return;
+      }
+      o.x = s.x; o.y = s.y; u.path = null;
+    }
+    if (this.go(u, { x: o.x, y: o.y, r: 0.6, key: 'r' + o.x.toFixed(2) + ',' + o.y.toFixed(2) }, dt, false)) {
+      // there, or it can't get there: don't pick that spot again
+      if (Math.hypot(u.x - o.x, u.y - o.y) > 2) { o.skip.push({ x: o.x, y: o.y }); if (o.skip.length > 30) o.skip.shift(); }
+      o.x = null;
+    }
+  }
+  openFor(u, x, y) {
+    const i = y * this.N + x;
+    return u.air || this.walk(i);
+  }
+  exploreSpot(u, o) {
+    const N = this.N, exp = this.explored;
+    if (u.owner !== 0) return null;
+    // other explorers' spots and ones this owl couldn't reach count against a spot
+    const taken = this.ents.filter(e => e !== u && e.k === 'u' && !e.dead && e.owner === u.owner && e.order.t === 'explore' && e.order.x != null).map(e => e.order);
+    // and keep out of reach of the towers and barns you've seen
+    const guns = this.ents.filter(e => e.k === 'b' && !e.dead && e.owner !== u.owner && (e.seen || this.fogOff) && BUILDS[e.type].attack);
+    const score = (x, y) => {
+      for (const b of guns) if (this.gapB(b, x + 0.5, y + 0.5) < BUILDS[b.type].attack.range + 4) return 1e9;
+      let s = Math.hypot(x + 0.5 - u.x, y + 0.5 - u.y);
+      for (const t of taken) if (Math.hypot(t.x - x, t.y - y) < 10) s += 25;
+      for (const k of o.skip) if (Math.hypot(k.x - x - 0.5, k.y - y - 0.5) < 3) return 1e9;
+      return s;
+    };
+    let best = null, bs = 1e9;
+    const look = (x, y) => {
+      if (exp[y * N + x] || !this.openFor(u, x, y)) return;
+      const s = score(x, y);
+      if (s < bs) { bs = s; best = { x: x + 0.5, y: y + 0.5 }; }
+    };
+    for (let k = 0; k < 500; k++) look(1 + Math.floor(Math.random() * (N - 2)), 1 + Math.floor(Math.random() * (N - 2)));
+    if (!best) for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) look(x, y); // only a little left
+    return bs < 1e9 ? best : null;
+  }
+  wanderSpot(u, o) {
+    for (let k = 0; k < 40; k++) {
+      const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 7;
+      const x = Math.floor(o.cx + Math.cos(a) * r), y = Math.floor(o.cy + Math.sin(a) * r);
+      if (x < 1 || y < 1 || x >= this.N - 1 || y >= this.N - 1 || !this.openFor(u, x, y)) continue;
+      if (o.skip.some(k => Math.hypot(k.x - x - 0.5, k.y - y - 0.5) < 1.5)) continue;
+      return { x: x + 0.5, y: y + 0.5 };
+    }
+    return { x: o.cx, y: o.cy };
   }
 
   // Move a unit toward a goal. True once it's there (or as close as it'll get).
