@@ -28,6 +28,7 @@ class World {
     }
     this.result = null;
     this.coach = null;
+    this.spawnCritters();
   }
   // things rebuilt on load: lookups, the occupancy grid, path finder, fog
   setup() {
@@ -288,6 +289,7 @@ class World {
       if (e.hit > 0) e.hit -= dt;
     }
     this.separate(dt);
+    if (this.coach == null) { this.updCritters(dt); this.updSacks(dt); } // the mice and cats (critters.js)
     this.updShots(dt);
     for (const f of this.fx) f.t += dt;
     this.fx = this.fx.filter(f => f.t < f.life);
@@ -691,7 +693,7 @@ class World {
     }
     // mends itself slowly once nothing has hit it for a while (1% of its health a second)
     if (this.time - (b.hitAt ?? -1e9) > REPAIR_WAIT) { const max = this.maxHp(b); if (b.hp < max) b.hp = Math.min(max, b.hp + max * 0.01 * dt); }
-    if (d.make) {
+    if (d.make && !this.pested(b)) { // a mouse in the corn or a cat on the stand: nothing
       const lv = LEVEL.make[b.level - 1] * (p.ai ? DIFF[this.diff].income : 1) * (p.techs.harvest ? 1.25 : 1);
       for (const r in d.make) {
         let m = d.make[r] * lv;
@@ -806,6 +808,8 @@ class World {
       tiles: Array.from(this.tiles).join(''), explored: pack(this.explored),
       players: this.players.map(p => ({ ...p, brain: p.brain ? { ...p.brain } : null })),
       ents: this.ents.filter(e => !e.dead).map(keep), result: this.result,
+      critters: (this.critters || []).map(c => { const o = { ...c }; delete o.path; delete o.pi; delete o.moving; return o; }),
+      sacks: this.sacks || [],
     };
   }
   loadFrom(s) {
@@ -815,6 +819,8 @@ class World {
     this.players = s.players;
     this.ents = s.ents;
     this.setup();
+    if (s.critters) { this.critters = s.critters; this.sacks = s.sacks || []; }
+    else this.spawnCritters(); // a game saved before there were any
   }
 }
 // 0/1 arrays as a short string: runs of the same value

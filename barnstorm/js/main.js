@@ -367,6 +367,7 @@
   });
   function rate(b, r) {
     const p = g.players[b.owner], d = BUILDS[b.type];
+    if (g.pested(b)) return 0; // a mouse or cat in it
     let m = d.make[r] * LEVEL.make[b.level - 1] * (p.ai ? DIFF[g.diff].income : 1) * (p.techs.harvest ? 1.25 : 1);
     if (b.type === 'field' && p.techs.seeds) m *= 1.3;
     if (b.type === 'stand' && p.techs.haggle) m *= 1.3;
@@ -575,6 +576,10 @@
       } else if (ev.t === 'fell') {
         g.lastFell = ev;
         if (ev.owner !== 0) toast(`${TEAMS[ev.owner].name} is out`, 'good');
+      } else if (ev.t === 'pest') { // a mouse in your corn or a cat on your stand
+        ui.alert = { x: ev.x, y: ev.y };
+        view.pings.push({ x: ev.x, y: ev.y, t: 0 });
+        toast(ev.kind === 'mouse' ? 'A mouse is eating your corn (Space to look)' : 'A cat is asleep on your farm stand (Space to look)', 'bad');
       } else if (ev.t === 'explored') {
         toast("There's nothing left to explore");
       } else if (ev.t === 'tech') {

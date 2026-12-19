@@ -138,6 +138,10 @@ class View {
       if (sel.has(b.id)) this.selBox(ctx, b, b.owner === 0 ? '#4ade80' : '#f87171');
       this.drawBuilding(ctx, b, time);
     }
+    // sacks, mice and cats you can see
+    const seesAt = (x, y) => g.fogOff || !!g.vis[Math.floor(y) * g.N + Math.floor(x)];
+    for (const s of g.sacks || []) if (inView(s.x, s.y) && seesAt(s.x, s.y)) drawSack(ctx, s, time);
+    for (const c of g.critters || []) if (!(c.gone > 0) && inView(c.x, c.y) && seesAt(c.x, c.y)) drawCritter(ctx, c, time);
     const us = g.ents.filter(e => e.k === 'u' && inView(e.x, e.y) && g.shows(e));
     for (const u of us) if (!u.air) this.drawUnit(ctx, u, time, sel.has(u.id));
     for (const s of g.shots) if (inView(s.x, s.y)) this.drawShot(ctx, s);
@@ -358,6 +362,11 @@ class View {
         ctx.fillStyle = `rgba(236,220,192,${1 - k})`; ctx.beginPath(); ctx.ellipse(0, 0, 4, 1.6, 0, 0, 7); ctx.fill();
         ctx.restore();
       }
+    } else if (f.k === 'gain') { // picked up a sack: how much, floating up
+      ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.lineWidth = 3; ctx.strokeStyle = `rgba(0,0,0,${0.7 * (1 - k)})`;
+      ctx.fillStyle = f.res === 'grain' ? `rgba(253,224,71,${1 - k})` : `rgba(252,211,77,${1 - k})`;
+      ctx.strokeText('+' + f.n, px, py - k * 18); ctx.fillText('+' + f.n, px, py - k * 18);
     } else if (f.k === 'dust') {
       for (let i = 0; i < 6; i++) {
         const a = i * 1.05, d = f.r * TS * (0.3 + k * 0.9);
@@ -392,6 +401,11 @@ class View {
         ctx.fillRect(e.x * s - 1, e.y * s - 1, 2.5, 2.5);
       }
     }
+    for (const c of g.critters || []) {
+      if (c.gone > 0 || !(g.fogOff || g.vis[Math.floor(c.y) * N + Math.floor(c.x)])) continue;
+      ctx.fillStyle = c.kind === 'cat' ? '#fb923c' : '#e5e7eb';
+      ctx.fillRect(c.x * s - 1, c.y * s - 1, 2.5, 2.5);
+    }
     if (!g.fogOff) { ctx.imageSmoothingEnabled = true; ctx.drawImage(this.fogCv, 0, 0, this.mw, this.mh); }
     for (const p of this.pings) {
       ctx.strokeStyle = `rgba(248,113,113,${1 - p.t / 2})`; ctx.lineWidth = 2;
@@ -404,6 +418,101 @@ class View {
 }
 
 // ---- pieces ----------------------------------------------------------------------------
+// a mouse or a cat, seen from the side, facing the way it's going
+function drawCritter(ctx, c, time) {
+  const px = c.x * TS, py = c.y * TS, t = time + c.bob, run = c.moving ? 1 : 0;
+  ctx.save(); ctx.translate(px, py);
+  if (c.kind === 'cat' && c.mode === 'raid') { drawNap(ctx, t, c.carry); ctx.restore(); return; }
+  if (Math.cos(c.face) < 0) ctx.scale(-1, 1);
+  const hop = run ? Math.abs(Math.sin(t * (c.kind === 'cat' ? 9 : 16))) * -1.5 : 0;
+  if (c.kind === 'mouse') {
+    const nib = c.mode === 'raid' ? Math.sin(t * 12) * 0.8 : 0;
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(0, 6, 8, 2.5, 0, 0, 7); ctx.fill();
+    ctx.translate(0, hop);
+    ctx.strokeStyle = '#e8a0a8'; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-6, 2); ctx.quadraticCurveTo(-11, -3 + Math.sin(t * (run ? 14 : 3)) * 3, -16, 1); ctx.stroke();
+    ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.ellipse(0, 1, 7.5, 5, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(6.5, -0.5 + nib, 4.5, 3.6, 0.2, 0, 7); ctx.fill();
+    ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.arc(4.5, -4 + nib, 2.8, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f9a8d4'; ctx.beginPath(); ctx.arc(4.5, -4 + nib, 1.7, 0, 7); ctx.fill();
+    ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.arc(7.8, -1.5 + nib, 1, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(10.8, 0 + nib, 1.1, 0, 7); ctx.fill();
+    if (c.carry >= 1) { // a bulging cheek of corn: shoo it and it drops it
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(-2, -4, 2.6, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#a16207'; ctx.lineWidth = 0.8; ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(0, 9, 13, 3.5, 0, 0, 7); ctx.fill();
+    ctx.translate(0, hop);
+    // legs
+    ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    const sw = run ? Math.sin(t * 9) * 3 : 0;
+    ctx.beginPath();
+    ctx.moveTo(-6, 3); ctx.lineTo(-6 + sw, 8); ctx.moveTo(6, 3); ctx.lineTo(6 - sw, 8);
+    ctx.stroke();
+    // tail
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.quadraticCurveTo(-16, -2, -15 + Math.sin(t * 2.5) * 2, -12); ctx.stroke();
+    // body and stripes
+    ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.ellipse(0, 0, 11, 6, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1.6;
+    for (const x of [-5, -1, 3]) { ctx.beginPath(); ctx.moveTo(x, -5.5); ctx.quadraticCurveTo(x + 1.5, -2, x, 0.5); ctx.stroke(); }
+    // head and ears
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(10, -5, 5.5, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(6.5, -8.5); ctx.lineTo(7.5, -14); ctx.lineTo(10.5, -10); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(10.5, -10); ctx.lineTo(13.5, -14); ctx.lineTo(14.5, -8.5); ctx.fill();
+    ctx.fillStyle = '#fcd34d'; ctx.beginPath(); ctx.ellipse(13, -3, 2.8, 2, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.ellipse(12, -6, 1.2, 1.6, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(15.3, -4, 1, 0, 7); ctx.fill();
+    if (c.carry >= 1) coin(ctx, -3, -8, 2.8);
+  }
+  ctx.restore();
+}
+// a cat curled up asleep on a farm stand
+function drawNap(ctx, t, carry) {
+  const br = 1 + Math.sin(t * 2) * 0.04;
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(0, 6, 11, 3.5, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.scale(br, br);
+  ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, 0, 9, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke(); // tail wrapped round
+  ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.ellipse(0, -1, 9.5, 7, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1.6;
+  for (const a of [-0.9, -0.3, 0.3]) { ctx.beginPath(); ctx.arc(0, -1, 6, a - 0.25 - Math.PI / 2, a + 0.25 - Math.PI / 2); ctx.stroke(); }
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath(); ctx.arc(6, 1, 4.5, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(3.5, -1.5); ctx.lineTo(4, -6.5); ctx.lineTo(7, -3); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(7, -3); ctx.lineTo(10, -5.5); ctx.lineTo(10, -1); ctx.fill();
+  ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1; // eyes shut
+  ctx.beginPath(); ctx.arc(5.5, 1, 1.2, 0.2, Math.PI - 0.2); ctx.moveTo(9.4, 1); ctx.arc(8.2, 1, 1.2, 0.2, Math.PI - 0.2); ctx.stroke();
+  ctx.restore();
+  if (carry >= 1) coin(ctx, -9, -7, 3);
+}
+function coin(ctx, x, y, r) {
+  ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#b45309'; ctx.lineWidth = 0.9; ctx.stroke();
+}
+// what a shooed mouse or cat dropped: a sack of grain or a purse of coins, glowing
+function drawSack(ctx, s, time) {
+  const px = s.x * TS, py = s.y * TS;
+  if (s.life < 8 && Math.sin(time * 14) < -0.3) return; // blinks before it goes
+  const k = (time * 1.2) % 1;
+  ctx.strokeStyle = `rgba(253,224,71,${0.6 * (1 - k)})`; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(px, py + 6, 8 + k * 10, (8 + k * 10) * 0.5, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(px, py + 7, 9, 3, 0, 0, 7); ctx.fill();
+  if (s.res === 'grain') {
+    ctx.fillStyle = '#c8a165'; ctx.strokeStyle = '#7c5a33'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(px - 4, py - 6); ctx.quadraticCurveTo(px - 10, py + 7, px, py + 7.5); ctx.quadraticCurveTo(px + 10, py + 7, px + 4, py - 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#facc15';
+    for (const [x, y] of [[-2, -8], [1, -9], [3, -7.5], [-0.5, -6.5]]) { ctx.beginPath(); ctx.ellipse(px + x, py + y, 1.4, 1.9, 0, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = '#7c5a33'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px - 4.5, py - 4); ctx.lineTo(px + 4.5, py - 4); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#8b5a2b'; ctx.strokeStyle = '#4a2f14'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(px, py + 2, 6.5, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px - 3, py - 3.5); ctx.lineTo(px - 4.5, py - 7); ctx.lineTo(px + 4.5, py - 7); ctx.lineTo(px + 3, py - 3.5); ctx.fill(); ctx.stroke();
+    coin(ctx, px + 6, py + 5, 3); coin(ctx, px - 6.5, py + 6, 2.6);
+  }
+}
 function bar(ctx, x, y, w, f, col) {
   ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - 1, y - 1, w + 2, 5);
   ctx.fillStyle = col; ctx.fillRect(x, y, w * Math.max(0, Math.min(1, f)), 3);

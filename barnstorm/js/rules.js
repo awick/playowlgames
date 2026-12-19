@@ -21,13 +21,13 @@ const TEAMS = [
 // for the rival farms: income (times what yours makes), think (seconds between moves), the first
 // wave (seconds), wave size and growth, cap (most units), fields and stands (most of each),
 // rest (seconds between waves), big (a second shed and roost later on), schools, going (upgrades at once),
-// keep (units left home)
+// keep (units left home); mice and cats (on a medium map) and how quick they are (pace)
 const DIFF = {
-  veryeasy: { label: 'Very easy', income: 0.45, think: 5,   firstWave: 720, wave: 4,  grow: 1, maxWave: 8,  techs: 2,  towers: 0, upgrades: false, cap: 16, fields: 3, stands: 3, rest: 180, big: false, schools: 1, going: 1, keep: 0 },
-  easy:     { label: 'Easy',      income: 0.6,  think: 4,   firstWave: 540, wave: 5,  grow: 1, maxWave: 12, techs: 3,  towers: 1, upgrades: false, cap: 30, fields: 5, stands: 4, rest: 90,  big: false, schools: 1, going: 1, keep: 0 },
-  normal:   { label: 'Normal',    income: 1.0,  think: 2,   firstWave: 300, wave: 10, grow: 3, maxWave: 30, techs: 9,  towers: 3, upgrades: true,  cap: 80, fields: 9, stands: 8, rest: 0,   big: true,  schools: 1, going: 2, keep: 2 },
-  hard:     { label: 'Hard',      income: 1.35, think: 1,   firstWave: 200, wave: 12, grow: 4, maxWave: 45, techs: 12, towers: 5, upgrades: true,  cap: 80, fields: 9, stands: 8, rest: 0,   big: true,  schools: 2, going: 3, keep: 2 },
-  veryhard: { label: 'Very hard', income: 1.7,  think: 0.6, firstWave: 150, wave: 14, grow: 5, maxWave: 55, techs: 12, towers: 7, upgrades: true,  cap: 80, fields: 10, stands: 9, rest: 0,  big: true,  schools: 2, going: 4, keep: 2 },
+  veryeasy: { label: 'Very easy', income: 0.45, think: 5,   firstWave: 720, wave: 4,  grow: 1, maxWave: 8,  techs: 2,  towers: 0, upgrades: false, cap: 16, fields: 3, stands: 3, rest: 180, big: false, schools: 1, going: 1, keep: 0, mice: 1, cats: 1, pace: 0.85 },
+  easy:     { label: 'Easy',      income: 0.6,  think: 4,   firstWave: 540, wave: 5,  grow: 1, maxWave: 12, techs: 3,  towers: 1, upgrades: false, cap: 30, fields: 5, stands: 4, rest: 90,  big: false, schools: 1, going: 1, keep: 0, mice: 2, cats: 1, pace: 0.95 },
+  normal:   { label: 'Normal',    income: 1.0,  think: 2,   firstWave: 300, wave: 10, grow: 3, maxWave: 30, techs: 9,  towers: 3, upgrades: true,  cap: 80, fields: 9, stands: 8, rest: 0,   big: true,  schools: 1, going: 2, keep: 2, mice: 3, cats: 1, pace: 1.05 },
+  hard:     { label: 'Hard',      income: 1.35, think: 1,   firstWave: 200, wave: 12, grow: 4, maxWave: 45, techs: 12, towers: 5, upgrades: true,  cap: 80, fields: 9, stands: 8, rest: 0,   big: true,  schools: 2, going: 3, keep: 2, mice: 4, cats: 2, pace: 1.15 },
+  veryhard: { label: 'Very hard', income: 1.7,  think: 0.6, firstWave: 150, wave: 14, grow: 5, maxWave: 55, techs: 12, towers: 7, upgrades: true,  cap: 80, fields: 10, stands: 9, rest: 0,  big: true,  schools: 2, going: 4, keep: 2, mice: 5, cats: 2, pace: 1.25 },
 };
 
 // hits: what it can attack (ground, air or both). airX / bldX: damage multipliers
