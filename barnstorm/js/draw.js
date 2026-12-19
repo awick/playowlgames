@@ -39,6 +39,15 @@ class View {
     this.fogImg = this.fctx.createImageData(g.N, g.N);
     this.miniBase = null;
   }
+  // a tile changed (a tree knocked down): draw the squares around it again
+  retile(x, y) {
+    const S = 16;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const tx = x + dx, ty = y + dy;
+      if (tx >= 0 && ty >= 0) this.chunks.delete(Math.floor(ty / S) * 64 + Math.floor(tx / S));
+    }
+    this.miniBase = null;
+  }
   toWorld(sx, sy) { return { x: (this.cam.x + sx / this.cam.z) / TS, y: (this.cam.y + sy / this.cam.z) / TS }; }
   toScreen(x, y) { return { x: (x * TS - this.cam.x) * this.cam.z, y: (y * TS - this.cam.y) * this.cam.z }; }
   centerOn(x, y, hud = 0) {
@@ -149,6 +158,11 @@ class View {
     for (const f of g.fx) if (inView(f.x, f.y)) this.drawFx(ctx, f);
     for (const b of bs) this.bars(ctx, b, sel.has(b.id));
     for (const u of us) this.bars(ctx, u, sel.has(u.id));
+    // how far along the tractors are with the trees they're knocking down
+    for (const u of us) {
+      const o = u.order;
+      if (o.t === 'clear' && o.w > 0 && inView(o.tx, o.ty)) bar(ctx, o.tx * TS + 4, o.ty * TS - 4, TS - 8, o.w / TREE_TIME, '#a3e635');
+    }
     // rally points of selected buildings
     for (const id of sel) {
       const b = g.get(id);
@@ -350,6 +364,14 @@ class View {
     } else if (f.k === 'bump') {
       ctx.strokeStyle = `rgba(214,190,150,${0.8 - k * 0.8})`; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(px, py, 4 + k * 14, 0, 7); ctx.stroke();
+    } else if (f.k === 'leaves') { // leaves shaken off a tree, drifting down
+      for (let i = 0; i < f.n; i++) {
+        const a = i * 2.4 + f.seed, d = 6 + (i % 3) * 5 + k * 10;
+        ctx.save(); ctx.translate(px + Math.cos(a) * d, py + Math.sin(a) * d * 0.6 - 6 + k * 16); ctx.rotate(a + k * 4);
+        ctx.fillStyle = i % 2 ? `rgba(47,125,74,${1 - k})` : `rgba(132,204,22,${1 - k})`;
+        ctx.beginPath(); ctx.ellipse(0, 0, 3.5, 1.8, 0, 0, 7); ctx.fill();
+        ctx.restore();
+      }
     } else if (f.k === 'boom') {
       ctx.fillStyle = `rgba(251,146,60,${0.45 * (1 - k)})`;
       ctx.beginPath(); ctx.arc(px, py, f.r * TS * (0.4 + k * 0.6), 0, 7); ctx.fill();

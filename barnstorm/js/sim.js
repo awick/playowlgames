@@ -240,6 +240,12 @@ class World {
       for (const u of units) { u.order = { t, x: null, y: null, cx: u.x, cy: u.y, skip: [] }; u.tgt = 0; u.path = null; u.stuck = 0; }
       return;
     }
+    if (t === 'clear') { // tractors knock down trees: each takes a different one near the spot
+      const trees = this.treesNear(x, y, units.length);
+      if (!trees.length) return;
+      units.forEach((u, i) => { const k = trees[i % trees.length]; u.order = { t, tx: k.x, ty: k.y, w: 0 }; u.tgt = 0; u.path = null; u.stuck = 0; });
+      return;
+    }
     if (t === 'stop' || t === 'hold') {
       for (const u of units) { u.order = { t: t === 'hold' ? 'hold' : 'idle' }; u.tgt = 0; u.path = null; u.home = { x: u.x, y: u.y }; }
       return;
@@ -252,6 +258,51 @@ class World {
     const us = [...units].sort((a, b) => key(a.x, a.y) - key(b.x, b.y));
     const ss = spots.sort((a, b) => key(a.x, a.y) - key(b.x, b.y));
     us.forEach((u, i) => { u.order = { t, x: ss[i].x, y: ss[i].y }; u.tgt = 0; u.path = null; u.stuck = 0; });
+  }
+  // ---- trees -------------------------------------------------------------------------
+  // A tree a tractor can knock down: not the border, and with open ground beside it.
+  canClear(x, y) {
+    const N = this.N;
+    if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1 || this.tiles[y * N + x] !== T_TREE) return false;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (this.tiles[(y + dy) * N + x + dx] <= T_DIRT) return true;
+    return false;
+  }
+  // the n trees nearest the spot that can be knocked down (deep in a wood: its edge)
+  treesNear(x, y, n) {
+    const out = [], cx = Math.floor(x), cy = Math.floor(y);
+    for (let r = 0; r <= 6 && out.length < n; r++) {
+      const ring = [];
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !this.canClear(cx + dx, cy + dy)) continue;
+        ring.push({ x: cx + dx, y: cy + dy, d: Math.hypot(cx + dx + 0.5 - x, cy + dy + 0.5 - y) });
+      }
+      ring.sort((a, b) => a.d - b.d);
+      out.push(...ring.slice(0, n - out.length));
+    }
+    return out;
+  }
+  clearTree(u, o, dt) {
+    const N = this.N, i = o.ty * N + o.tx;
+    const idle = () => { u.order = { t: 'idle' }; u.home = { x: u.x, y: u.y }; u.path = null; };
+    if (this.tiles[i] !== T_TREE) { idle(); return; }
+    const goal = { x0: o.tx, y0: o.ty, x1: o.tx + 1, y1: o.ty + 1, r: 0.8, key: 'c' + i, x: o.tx + 0.5, y: o.ty + 0.5 };
+    if (!this.go(u, goal, dt, false)) return;
+    const gx = Math.max(o.tx, Math.min(o.tx + 1, u.x)), gy = Math.max(o.ty, Math.min(o.ty + 1, u.y));
+    if (Math.hypot(gx - u.x, gy - u.y) > 1.1) { idle(); return; } // couldn't get to it
+    u.face = Math.atan2(o.ty + 0.5 - u.y, o.tx + 0.5 - u.x);
+    u.path = null;
+    o.w += dt;
+    if (u.cd <= 0) {
+      u.cd = UNITS[u.type].cd;
+      this.fx.push({ k: 'bump', x: (u.x + o.tx + 0.5) / 2, y: (u.y + o.ty + 0.5) / 2, t: 0, life: 0.25 });
+      this.fx.push({ k: 'leaves', x: o.tx + 0.5, y: o.ty + 0.5, t: 0, life: 0.9, seed: Math.random() * 6, n: 4 });
+    }
+    if (o.w >= TREE_TIME) {
+      this.tiles[i] = T_GRASS;
+      this.events.push({ t: 'tile', x: o.tx, y: o.ty });
+      this.fx.push({ k: 'leaves', x: o.tx + 0.5, y: o.ty + 0.5, t: 0, life: 1.2, seed: Math.random() * 6, n: 10 });
+      idle();
+    }
   }
   spread(n, x, y) {
     const out = [], gapS = 0.85;
@@ -382,6 +433,7 @@ class World {
       }
     }
     if (o.t === 'explore' || o.t === 'wander') this.roam(u, o, dt);
+    if (o.t === 'clear') this.clearTree(u, o, dt);
   }
 
   /* Explore: head for the nearest ground you haven't seen (each owl a different patch),

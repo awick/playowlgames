@@ -79,8 +79,18 @@
     const units = myUnits();
     const target = pick(wx, wy, true);
     if (units.length) {
-      if (target && !forceAttack) { g.command(units, 'attack', 0, 0, target); mark(g.cx(target), g.cy(target), true); }
-      else { g.command(units, forceAttack ? 'amove' : 'move', wx, wy); mark(wx, wy, forceAttack); }
+      if (target && !forceAttack) { g.command(units, 'attack', 0, 0, target); mark(g.cx(target), g.cy(target), true); return; }
+      // a tree: tractors knock it down (and the ones around it), the rest go next to it
+      const tx = Math.floor(wx), ty = Math.floor(wy);
+      const tractors = units.filter(u => u.type === 'tractor');
+      if (!forceAttack && tractors.length && g.explored[ty * g.N + tx] && g.tiles[ty * g.N + tx] === T_TREE && g.treesNear(wx, wy, 1).length) {
+        g.command(tractors, 'clear', wx, wy);
+        const rest = units.filter(u => u.type !== 'tractor');
+        if (rest.length) g.command(rest, 'move', wx, wy);
+        mark(tx + 0.5, ty + 0.5, false);
+        return;
+      }
+      g.command(units, forceAttack ? 'amove' : 'move', wx, wy); mark(wx, wy, forceAttack);
       return;
     }
     const fac = selected().filter(e => e.k === 'b' && e.owner === 0 && BUILDS[e.type].trains);
@@ -580,6 +590,8 @@
         ui.alert = { x: ev.x, y: ev.y };
         view.pings.push({ x: ev.x, y: ev.y, t: 0 });
         toast(ev.kind === 'mouse' ? 'A mouse is eating your corn (Space to look)' : 'A cat is asleep on your farm stand (Space to look)', 'bad');
+      } else if (ev.t === 'tile') {
+        view.retile(ev.x, ev.y);
       } else if (ev.t === 'explored') {
         toast("There's nothing left to explore");
       } else if (ev.t === 'tech') {

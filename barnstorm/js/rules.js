@@ -41,7 +41,7 @@ const UNITS = {
              blurb: 'Throws owl pellets from a distance. Good against flying owls.' },
   tractor: { name: 'Tractor', air: false, hp: 420, dmg: 32, cd: 2, range: 0.6, speed: 1.5, sight: 6, r: 0.48,
              cost: { grain: 120, coins: 80 }, time: 14, hits: 'ground', bldX: 3, from: 'shed',
-             blurb: 'Slow and tough. Rams buildings for triple damage.' },
+             blurb: 'Slow and tough. Rams buildings for triple damage, and knocks down trees.' },
   screech: { name: 'Screech Owl', air: true, hp: 60, dmg: 5, cd: 0.7, range: 1, speed: 4.6, sight: 10, r: 0.3,
              cost: { grain: 40, coins: 30 }, time: 6, hits: 'both', from: 'roost',
              blurb: 'A fast scout that sees a long way.' },
@@ -165,6 +165,7 @@ function tileHash(x, y, s = 0) {
 // Terrain: 0 grass, 1 dirt lane, 2 trees, 3 pond, 4 rocks. Land units and buildings
 // need 0 or 1; flying owls go anywhere.
 const T_GRASS = 0, T_DIRT = 1, T_TREE = 2, T_POND = 3, T_ROCK = 4;
+const TREE_TIME = 6; // seconds for a tractor to knock down a tree
 
 function valueNoise(rng, N, step) {
   const gw = Math.ceil(N / step) + 2, grid = new Float32Array(gw * gw);
