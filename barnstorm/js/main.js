@@ -192,6 +192,14 @@
         out[i] = { key: 'qwe'[i], icon: iconFor('u', type), name: u.name, cost: u.cost, text: u.blurb, poor: !g.cost(u.cost, p),
           stats: unitStats(type, p), act: () => trainAt(s, type) };
       });
+      const facs = s.filter(e => e.k === 'b' && e.owner === 0 && e.done && BUILDS[e.type].trains);
+      out[4] = { key: 'd', svg: '<path d="M6 21V4"/><path d="M6 4h11l-3 4 3 4H6"/>', name: 'Destination',
+        text: 'Then click where new units should go. Click an enemy and they attack it.',
+        on: ui.aim === 'rally', act: () => { ui.aim = ui.aim === 'rally' ? null : 'rally'; refreshSoon(); } };
+      out[5] = { key: 'r', svg: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+        name: b.again ? 'Repeat is on' : 'Repeat',
+        text: 'Keep training: each unit that comes out is queued again. It waits while you are short.',
+        on: !!b.again, act: () => { const on = !b.again; for (const f of facs) g.setAgain(f, on); refreshSoon(); } };
     }
     if (!d.noUp && b.done) {
       const need = LEVEL.need[b.level], c = b.level < 3 ? upCost(b.type, b.level) : null;
@@ -347,6 +355,7 @@
             const it = e.queue[i];
             if (!it) return '<div class="slot"></div>';
             const k = i === 0 ? Math.min(1, it.t / UNITS[it.type].time) : 0;
+            if (it.unpaid) return `<button class="later" data-q="${i}" type="button" title="Repeating: paid for when its turn comes. Click to take it off"><img src="${iconFor('u', it.type)}" alt="${UNITS[it.type].name}"></button>`;
             return `<button data-q="${i}" type="button" title="Cancel (get it all back)"><img src="${iconFor('u', it.type)}" alt="${UNITS[it.type].name}"><i style="width:${k * 100}%"></i></button>`;
           }).join('') + '</div>';
         }
@@ -631,6 +640,7 @@
       return;
     }
     if (ui.aim === 'amove') { orderAt(w.x, w.y, true); if (!e.shiftKey) ui.aim = null; refreshSoon(); return; }
+    if (ui.aim === 'rally') { orderAt(w.x, w.y, false); ui.aim = null; refreshSoon(); return; }
     ui.box = { x0: m.x, y0: m.y, x1: m.x, y1: m.y, shift: e.shiftKey };
   });
   window.addEventListener('mousemove', e => {
@@ -722,7 +732,7 @@
     e.preventDefault();
     if (isRight(e)) { const p = miniPoint(e); orderAt(p.x, p.y, ui.aim === 'amove'); ui.aim = null; return; }
     if (e.button === 0) {
-      if (ui.aim === 'amove') { const p = miniPoint(e); orderAt(p.x, p.y, true); ui.aim = null; refreshSoon(); return; }
+      if (ui.aim) { const p = miniPoint(e); orderAt(p.x, p.y, ui.aim === 'amove'); ui.aim = null; refreshSoon(); return; }
       miniDrag = true; miniTo(e);
     }
   });

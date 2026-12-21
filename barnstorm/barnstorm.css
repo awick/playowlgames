@@ -83,6 +83,7 @@ button { font: inherit; color: inherit; }
 .queue button img { width: 34px; height: 34px; }
 .queue button i { position: absolute; left: 0; bottom: 0; height: 4px; background: #fbbf24; }
 .queue button:hover { border-color: #f87171; }
+.queue button.later img { opacity: 0.4; }
 .queue .slot { width: 40px; height: 40px; border: 1px dashed var(--line); border-radius: 6px; }
 .group { display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start; overflow: hidden; max-height: 150px; }
 .group button { position: relative; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); cursor: pointer; }

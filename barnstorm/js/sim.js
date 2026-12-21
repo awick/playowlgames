@@ -175,7 +175,7 @@ class World {
     if (b.type === 'barn' || b.dead) return;
     const p = this.players[b.owner], back = b.done ? 0.5 : 0.75;
     this.pay({ grain: Math.round((BUILDS[b.type].cost.grain || 0) * back), coins: Math.round((BUILDS[b.type].cost.coins || 0) * back) }, p, 1);
-    for (const q of b.queue) this.pay(UNITS[q.type].cost, p, 1);
+    for (const q of b.queue) if (!q.unpaid) this.pay(UNITS[q.type].cost, p, 1);
     b.queue = [];
     this.kill(b, -1);
   }
@@ -191,8 +191,14 @@ class World {
   untrain(b, i) {
     const q = b.queue[i];
     if (!q) return;
-    this.pay(UNITS[q.type].cost, this.players[b.owner], 1);
+    if (!q.unpaid) this.pay(UNITS[q.type].cost, this.players[b.owner], 1);
     b.queue.splice(i, 1);
+  }
+  // Repeat: each unit that comes out goes back on the end of the queue, paid for when
+  // its turn comes (it waits while you're short). Off: drop the ones not paid for yet.
+  setAgain(b, on) {
+    b.again = !!on;
+    if (!on) b.queue = b.queue.filter(q => !q.unpaid);
   }
   research(owner, id) {
     const p = this.players[owner], t = TECH[id], need = techNeeds(t);
@@ -756,10 +762,12 @@ class World {
     }
     if (b.queue.length) {
       const q = b.queue[0], ud = UNITS[q.type];
-      if (q.t < ud.time) q.t += dt * LEVEL.train[b.level - 1];
-      if (q.t >= ud.time && this.ents.filter(e => e.k === 'u' && e.owner === b.owner && !e.dead).length < UNIT_CAP) {
+      if (q.unpaid && this.popOf(b.owner) <= UNIT_CAP && this.cost(ud.cost, p)) { this.pay(ud.cost, p); delete q.unpaid; }
+      if (!q.unpaid && q.t < ud.time) q.t += dt * LEVEL.train[b.level - 1];
+      if (!q.unpaid && q.t >= ud.time && this.ents.filter(e => e.k === 'u' && e.owner === b.owner && !e.dead).length < UNIT_CAP) {
         b.queue.shift();
         this.spawn(b, q.type);
+        if (b.again) b.queue.push({ type: q.type, t: 0, unpaid: true });
       }
     }
     if (d.attack) {
