@@ -114,10 +114,27 @@ button { font: inherit; color: inherit; }
 .card.lift .face, .card.lift .back { box-shadow: 0 10px 22px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.2); }
 .card.can .face { background: #ecfdf1; box-shadow: 0 0 0 3px #4ade80, 0 0 16px 4px rgba(187,247,208,.85); }
 .card.sel .face { box-shadow: 0 0 0 3px var(--accent), 0 4px 10px rgba(0,0,0,.4); }
-.card.hint .face { animation: hint 1.1s ease-in-out 2; }
-@keyframes hint { 50% { box-shadow: 0 0 0 4px #60a5fa, 0 0 18px #60a5fa; } }
-.slot.hint { animation: hintslot 1.1s ease-in-out 2; }
-@keyframes hintslot { 50% { border-color: #60a5fa; background: rgba(96,165,250,.25); } }
+@property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+/* a hint: a rainbow ring that pulses and turns through its colors, behind the card or
+   around an empty spot or button (there the middle is cut out so what's in it shows) */
+.card.hint::before, .slot.hint::before, .bar button.hint::before {
+  --turn: 0deg;
+  content: ""; position: absolute; inset: -6px; z-index: -1;
+  padding: 6px;
+  border-radius: calc(var(--cw) * .09 + 6px);
+  background: conic-gradient(from var(--turn), #ff3b3b, #ff9f1a, #ffe81a, #35e04f, #1ad1ff, #6b6bff, #ff4fd8, #ff3b3b);
+  pointer-events: none; opacity: 0;
+  animation: hint 1.1s ease-in-out 4, hintcolors 2.2s linear 2;
+}
+.slot.hint::before, .bar button.hint::before {
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.bar button.hint { position: relative; z-index: 0; }
+.bar button.hint::before { border-radius: 16px; }
+@keyframes hint { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }
+@keyframes hintcolors { to { --turn: 360deg; } }
 .card.shake { animation: shake .3s; }
 @keyframes shake { 25% { margin-left: -5px; } 75% { margin-left: 5px; } }
 
@@ -139,7 +156,6 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .bar button:disabled { opacity: .4; cursor: default; }
-.bar button.hint { animation: hint 1.1s ease-in-out 2; }
 .bar button.thinking { animation: thinking .7s ease-in-out infinite alternate; }
 @keyframes thinking { to { opacity: .45; } }
 .bar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

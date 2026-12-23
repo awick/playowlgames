@@ -528,7 +528,9 @@
   }
   // the glow and the hint's message both go as soon as anything happens on the table
   function clearHints() {
-    document.querySelectorAll('.hint').forEach(e => e.classList.remove('hint'));
+    const lit = document.querySelectorAll('.hint');
+    lit.forEach(e => e.classList.remove('hint'));
+    if (lit.length) void table.offsetWidth; // so the same hint asked for again flashes again
     const t = $('#toast');
     if (t.dataset.hint) { t.classList.add('hidden'); t.dataset.hint = ''; clearTimeout(toastT); }
   }
