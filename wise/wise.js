@@ -462,6 +462,32 @@
     }
     return out;
   }
+  // The height left on the screen from the top of el down, above the phone's home bar
+  function roomFrom(el) {
+    const pad = parseFloat(getComputedStyle(document.getElementById('app')).paddingBottom) || 24;
+    return innerHeight - (el.getBoundingClientRect().top + scrollY) - pad;
+  }
+  // Quick Sums fits on the screen without scrolling: the round's widest sum stays on one
+  // line (every sum gets the same size), then the keys share the height that's left
+  function fitSums(qs) {
+    const sum = document.querySelector('.sum'), pad = document.querySelector('.pad');
+    if (!sum || !pad) return;
+    if (qs) fitSums.qs = qs;
+    const probe = sum.cloneNode(true), q = probe.querySelector('#q'), a = probe.querySelector('#a');
+    q.removeAttribute('id'); a.removeAttribute('id');
+    sum.style.fontSize = '';
+    const base = parseFloat(getComputedStyle(sum).fontSize);
+    probe.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;font-size:${base}px`;
+    sum.after(probe);
+    let wide = 0;
+    for (const [text, ans] of fitSums.qs) { q.textContent = text; a.textContent = ans; wide = Math.max(wide, probe.offsetWidth); }
+    probe.remove();
+    if (wide > sum.clientWidth) sum.style.fontSize = `${Math.floor(base * sum.clientWidth / wide)}px`;
+    pad.style.removeProperty('--key');
+    const key = Math.floor((roomFrom(pad) - 3 * 10 - 5) / 4); // three gaps, and the last row's shadow
+    if (key < pad.querySelector('button').offsetHeight) pad.style.setProperty('--key', `${Math.max(44, key)}px`);
+  }
+  addEventListener('resize', () => fitSums());
   IMPL.sums = run => {
     const s = state.stage.sums;
     run.n = 12;
@@ -469,6 +495,7 @@
       <div class="pad">${[7, 8, 9, 4, 5, 6, 1, 2, 3].map(n => `<button data-k="${n}">${n}</button>`).join('')}<button class="fn" data-k="back" aria-label="Delete">⌫</button><button data-k="0">0</button><button class="fn" data-k="clear" aria-label="Clear">C</button></div>`;
     let ans = 0, typed = '', tq = 0, busy = false;
     const qs = planSums(s, run.n);
+    fitSums(qs);
     const card = $('#card');
     function next() {
       if (!run.live) return;
@@ -675,6 +702,19 @@
 
   // ---- Word Nest: crossword clues -----------------------------------------------------------
   const WORD_STAGES = [null, [3, 4, 0.5], [3, 5, 0.34], [4, 5, 0.2], [4, 6, 0.15], [5, 7, 0.12], [5, 7, 0]];
+  // Word Nest fits on the screen without scrolling: the tiles shrink until their rows fit
+  function fitWords() {
+    const box = document.querySelector('#tiles'), link = document.querySelector('#btnHint');
+    if (!box || !link) return;
+    box.style.removeProperty('--tile');
+    const n = box.children.length, w = box.parentNode.clientWidth, gap = 10;
+    const room = roomFrom(box) - 16 - link.offsetHeight, most = box.firstElementChild.offsetWidth;
+    let t = most;
+    const tall = t => Math.ceil(n / Math.floor((Math.min(w, 520) + gap) / (t + gap))) * (t + gap) - gap;
+    while (t > 44 && tall(t) > room) t--;
+    if (t < most) box.style.setProperty('--tile', `${t}px`);
+  }
+  addEventListener('resize', fitWords);
   IMPL.words = run => {
     const st = state.stage.words, [lo, hi, revealFrac] = WORD_STAGES[st];
     run.n = 8;
@@ -702,10 +742,10 @@
       const decoys = [];
       while (decoys.length < 2 + Math.ceil(st / 2)) { const c = pick([...ABC]); if (!w.includes(c) && !decoys.includes(c)) decoys.push(c); }
       const tiles = shuffle([...missing, ...decoys]);
-      stage.innerHTML = `<div class="prompt-card" id="card"><div class="clue">${clue}</div><div class="slots" id="slots"></div><div class="hint-line" id="hint">${w.length} letters</div></div>
+      stage.innerHTML = `<div class="prompt-card" id="card"><div class="clue">${clue}</div><div class="slots" id="slots" style="--n:${w.length}"></div><div class="hint-line" id="hint">${w.length} letters</div></div>
         <div class="tiles" id="tiles">${tiles.map((c, i) => `<button class="tile" data-i="${i}" data-c="${c}">${c}</button>`).join('')}</div>
         <button class="link-btn" id="btnHint">Show me a letter</button>`;
-      drawSlots();
+      drawSlots(); fitWords();
       tw = clock();
       $('#tiles').addEventListener('pointerdown', e => { const b = e.target.closest('.tile'); if (b && !b.classList.contains('used')) { e.preventDefault(); tryLetter(b); } });
       $('#btnHint').onclick = () => { hints++; fillNext(); };
@@ -749,29 +789,35 @@
   };
 
   // ---- Owl Pairs: memory match --------------------------------------------------------------
-  const PAIR_ITEMS = [['🦉', 'owl'], ['🐭', 'mouse'], ['🌙', 'moon'], ['⭐', 'star'], ['🍎', 'apple'], ['🌻', 'sunflower'], ['🍄', 'mushroom'], ['🐸', 'frog'],
-    ['🌰', 'acorn'], ['🍁', 'leaf'], ['🐝', 'bee'], ['🦊', 'fox'], ['🐌', 'snail'], ['🥕', 'carrot'], ['🌈', 'rainbow'], ['🐞', 'ladybug'], ['🍓', 'strawberry'], ['🐢', 'turtle'], ['🌷', 'tulip'], ['🧀', 'cheese']];
+  // \u00ad is where a long word may split onto two lines (straw-berry), so it can stay big
+  const PAIR_ITEMS = [['🦉', 'owl'], ['🐭', 'mouse'], ['🌙', 'moon'], ['⭐', 'star'], ['🍎', 'apple'], ['🌻', 'sun\u00adflower'], ['🍄', 'mush\u00adroom'], ['🐸', 'frog'],
+    ['🌰', 'acorn'], ['🍁', 'leaf'], ['🐝', 'bee'], ['🦊', 'fox'], ['🐌', 'snail'], ['🥕', 'carrot'], ['🌈', 'rain\u00adbow'], ['🐞', 'lady\u00adbug'], ['🍓', 'straw\u00adberry'], ['🐢', 'turtle'], ['🌷', 'tulip'], ['🧀', 'cheese']];
   // Owl Pairs fits on the screen without scrolling: the grid narrows until its rows fit
   // in the height left under it (the cards keep their shape, so narrower is shorter)
   function fitPairs() {
     const g = document.querySelector('#grid.pairs');
     if (!g) return;
     const cols = +getComputedStyle(g).getPropertyValue('--cols') || 4, rows = Math.ceil(g.children.length / cols), gap = 10;
-    const pad = parseFloat(getComputedStyle(document.getElementById('app')).paddingBottom) || 24; // includes the phone's home bar
-    const top = g.getBoundingClientRect().top + scrollY, avail = innerHeight - top - pad;
+    const avail = roomFrom(g);
     const w = ((avail - (rows - 1) * gap - 6) * 3 / 4 / rows) * cols + (cols - 1) * gap;
     g.style.maxWidth = `${Math.max(240, Math.min(520, Math.floor(w)))}px`;
   }
   addEventListener('resize', fitPairs);
+  // How wide a word is next to its letter size (its wider half, if it can split)
+  const wordEms = w => {
+    fctx.save(); fctx.font = '900 100px Nunito, -apple-system, "Segoe UI", sans-serif';
+    const ems = Math.max(...w.split('\u00ad').map((p, i, all) => fctx.measureText(i < all.length - 1 ? p + '-' : p).width)) / 100;
+    fctx.restore(); return ems.toFixed(2);
+  };
   const PAIR_STAGES = [null, [6, false], [8, false], [6, true], [8, true], [10, true]];
   IMPL.pairs = run => {
     const st = state.stage.pairs, [np, words] = PAIR_STAGES[st];
     run.n = np;
+    const cols = np >= 10 ? 5 : 4;
     const items = shuffle(PAIR_ITEMS.slice()).slice(0, np);
     const cards = shuffle(items.flatMap(([e, w], k) => [{ k, html: e, word: false }, { k, html: words ? w : e, word: words }]));
-    const cols = np >= 10 ? 5 : 4;
     stage.innerHTML = `<div class="hint-line" id="hint" style="color:var(--muted)">${words ? 'Match each picture with its word.' : 'Find the matching pictures.'}</div>
-      <div class="pairs" id="grid" style="--cols:${cols}">${cards.map((c, i) => `<button class="card" data-i="${i}" aria-label="Card"><span class="in"><span class="face back"><img src="../owl.svg" alt=""></span><span class="face front${c.word ? ' word' : ''}">${c.html}</span></span></button>`).join('')}</div>`;
+      <div class="pairs" id="grid" style="--cols:${cols}">${cards.map((c, i) => `<button class="card" data-i="${i}" aria-label="Card"><span class="in"><span class="face back"><img src="../owl.svg" alt=""></span><span class="face front${c.word ? ' word' : ''}"${c.word ? ` style="--em:${wordEms(c.html)}"` : ''}>${c.html}</span></span></button>`).join('')}</div>`;
     fitPairs();
     // A slip: the first card of a turn has a partner she has already seen, and the second
     // card isn't it. Guessing at cards she hasn't seen yet is never a slip.

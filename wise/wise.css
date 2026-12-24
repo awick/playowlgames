@@ -121,11 +121,11 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .hint-line { min-height: 28px; font-size: 18px; color: var(--soft); }
 
 /* Quick Sums */
-.sum { font-size: clamp(48px, 13vw, 80px); font-weight: 900; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+.sum { margin: 0 -10px; font-size: clamp(48px, 13vw, 80px); font-weight: 900; letter-spacing: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; } /* fitSums shrinks it to stay on one line */
 .sum .ans { display: inline-block; min-width: 1.6em; padding: 0 0.15em; border-bottom: 6px solid var(--sums); color: var(--sums); }
 .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 420px; }
 .pad button {
-  height: clamp(60px, 9vh, 78px); border: 0; border-radius: 16px; font-size: 32px; font-weight: 900;
+  height: var(--key, clamp(60px, 9vh, 78px)); border: 0; border-radius: 16px; font-size: 32px; font-weight: 900;
   background: #fff; color: var(--ink); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
 }
 .pad button:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
@@ -156,19 +156,29 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .big-go:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25); }
 
 /* Word Nest */
-.clue { font-size: clamp(24px, 6vw, 32px); font-weight: 900; }
-.slots { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.clue { font-size: clamp(24px, 6vw, 32px); line-height: 1.25; font-weight: 900; }
+.slots { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.slots + .hint-line { margin-top: 12px; line-height: 28px; }
 .slot {
   display: grid; place-items: center; width: clamp(40px, 11vw, 58px); height: clamp(48px, 13vw, 66px);
   border-radius: 12px; border: 3px solid #d8b4fe; background: #faf5ff; color: var(--ink);
   font-size: clamp(28px, 8vw, 40px); font-weight: 900;
+}
+/* a long word keeps to one row: its boxes narrow to share the card's width */
+@supports (width: 1cqw) {
+  .prompt-card { container-type: inline-size; }
+  .slots { flex-wrap: nowrap; }
+  .slot {
+    --sw: min(clamp(40px, 11vw, 58px), calc((100cqw - (var(--n) - 1) * 8px) / var(--n)));
+    width: var(--sw); font-size: min(clamp(28px, 8vw, 40px), calc(var(--sw) * 0.74));
+  }
 }
 .slot.given { background: #ede9fe; color: #6b21a8; border-color: #c4b5fd; }
 .slot.next { border-color: var(--words); box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.3); }
 .slot.filled { animation: bump 0.3s; }
 .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 520px; }
 .tile {
-  width: clamp(56px, 15vw, 70px); height: clamp(56px, 15vw, 70px); border: 0; border-radius: 16px;
+  width: var(--tile, clamp(56px, 15vw, 70px)); height: var(--tile, clamp(56px, 15vw, 70px)); border: 0; border-radius: 16px;
   background: #fff; color: var(--words); font-size: 34px; font-weight: 900; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
 }
 .tile.used { visibility: hidden; }
@@ -183,7 +193,12 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .card .back { background: repeating-linear-gradient(45deg, #2563eb 0 12px, #3b82f6 12px 24px); }
 .card .back img { width: 46%; opacity: 0.9; }
 .card .front { display: none; background: #fff; color: var(--ink); font-size: clamp(34px, 10vw, 54px); }
-.card .front.word { font-size: clamp(16px, 4.6vw, 22px); font-weight: 900; color: #1d4ed8; padding: 4px; text-align: center; }
+.card .front.word { font-size: clamp(16px, 4.6vw, 22px); font-weight: 900; color: #1d4ed8; padding: 4px; text-align: center; line-height: 1.15; }
+/* words are as big as their card allows (long ones split in two) */
+@supports (width: 1cqw) {
+  .card .in { container-type: inline-size; }
+  .card .front.word { font-size: min(26px, calc((100cqw - 10px) / var(--em))); }
+}
 .card.up .front, .card.matched .front { display: grid; }
 .card.up .back, .card.matched .back { display: none; }
 .card.turn .in { animation: turn 0.25s ease-out; }
