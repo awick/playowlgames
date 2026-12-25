@@ -33,7 +33,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../defense/og.css?v=4">
-<link rel="stylesheet" href="click.css?v=18">
+<link rel="stylesheet" href="click.css?v=19">
 </head>
 <body>
 <div id="app">
@@ -77,6 +77,17 @@
   </main>
 
   <aside id="shop">
+    <section id="visitBox" class="visit hidden">
+      <div class="flock-head"><h2 id="visitName"></h2><span id="visitTime" class="small muted"></span></div>
+      <p id="visitRule" class="small"></p>
+      <div class="visit-bar"><i id="visitBar"></i><span id="visitGoal"></span></div>
+      <button id="btnGoHome" class="link-btn">Go home</button>
+    </section>
+    <section id="strangeBox" class="hidden">
+      <div class="flock-head"><h2>Strange farms</h2><span id="strangeCount" class="sky-count small"></span></div>
+      <div id="wornRow" class="worn-row"></div>
+      <button id="btnStrange" class="sky-btn">Visit a strange farm</button>
+    </section>
     <section id="endBox" class="hidden">
       <h2>The Great Hoot</h2>
       <div class="great">
@@ -203,6 +214,28 @@
     <div class="row"><button id="btnSkyParty" class="hidden">★ Replay the sky owl</button><button id="chartClose" class="primary">Back to the owl</button></div>
   </div>
 </div>
+<div id="strange" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="strangeTitle">
+  <div class="card chart-card">
+    <div class="card-head">
+      <h2 id="strangeTitle">Strange farms</h2>
+      <button id="strangeX" class="close-x" aria-label="Back to the owl">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p id="strangeSum" class="muted small"></p>
+    <div id="strangeList" class="land-list"></div>
+    <div class="row"><button id="strangeClose" class="primary">Back to the owl</button></div>
+  </div>
+</div>
+<div id="visitDone" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="doneTitle">
+  <div class="card">
+    <h2 id="doneTitle"></h2>
+    <p id="doneText"></p>
+    <div id="doneCharm" class="land-charm"></div>
+    <p id="doneHome" class="muted small"></p>
+    <div class="row"><button id="doneAgain"></button><button id="doneClose" class="primary">Back to the owl</button></div>
+  </div>
+</div>
 <div id="coach" class="coach hidden">
   <div class="coach-spot"></div>
   <div class="coach-bubble" role="status"><span id="coachText"></span><button id="coachSkip" class="link-btn">Skip the tips</button></div>
@@ -243,13 +276,15 @@
   <p>Moving starts over from one owl but keeps your golden feathers, each worth +10% hoots. The box tells you when moving is worth it.</p>
   <h3>Barn cats</h3>
   <p>From your second farm, a barn cat sometimes creeps toward the owlets. Tap it to shoo it off for a minute's worth of hoots. If it gets there, hooting is halved for 20 seconds.</p>
+  <h3>Strange farms</h3>
+  <p>With 100,000 golden feathers and the moon awake, you can visit five strange farms. Each visit starts from nothing, has an odd rule and a goal, and waits if you close the game. Your own farm keeps hooting the whole time. Beat a farm to win its charm, then beat harder levels to make the charm stronger. You can wear three charms at once, and change them whenever you like.</p>
   <h3>The menu</h3>
   <p>The ≡ button has your achievements (each +1% hoots), the farm journal, and a save code for moving your farm to another device.</p>
   <p>On a computer, M mutes.</p>
 </template>
 <script src="../defense/js/data.js?v=41"></script>
 <script src="../defense/js/render.js?v=41"></script>
-<script src="click.js?v=34"></script>
+<script src="click.js?v=35"></script>
 <script src="../defense/js/inapp.js?v=1"></script>
 <script src="../defense/js/og.js?v=3"></script>
 </body>

@@ -530,6 +530,41 @@ body.ending .ticker { pointer-events: none; }
 .const.done .perk { color: #fde68a; }
 .const-goals { display: flex; flex-direction: column; gap: 6px; }
 
+/* ---- strange farms ---- */
+.visit { margin-bottom: 10px; padding: 4px 10px 8px; border-radius: var(--radius); background: rgba(196, 181, 253, 0.08); border: 1px solid rgba(196, 181, 253, 0.4); }
+#shop .visit h2 { color: #e9e3ff; }
+.visit p { margin: 0 0 8px; color: #cbd5e1; }
+#visitTime { font-variant-numeric: tabular-nums; }
+.visit-bar { position: relative; height: 22px; border-radius: 11px; background: rgba(2, 6, 15, 0.6); overflow: hidden; }
+.visit-bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, #7c3aed, #b45309); }
+.visit-bar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.worn-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.worn { padding: 6px 4px; border-radius: 10px; text-align: center; font-size: 11.5px; font-weight: 700; line-height: 1.25; color: #fde68a; background: rgba(253, 230, 138, 0.07); border: 1px solid rgba(253, 230, 138, 0.3); }
+.worn i { display: block; font-style: normal; font-size: 18px; }
+.worn.empty { display: grid; place-items: center; min-height: 49px; font-weight: 500; color: var(--muted); background: none; border: 1px dashed var(--line); }
+.land-list { display: flex; flex-direction: column; gap: 12px; margin: 10px 0 14px; }
+.land { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(160deg, var(--c0), var(--c1)); }
+.land-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.land-head h3 { margin: 0; font-size: 16px; }
+.land-stars { color: #fde68a; font-size: 16px; letter-spacing: 2px; }
+.land p { margin: 4px 0 8px; color: #e2e8f0; }
+.land-go { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.land-go .sky-btn { width: auto; flex: none; margin: 0; min-width: 104px; background: rgba(2, 6, 15, 0.45); }
+.land-go .sky-btn:hover { background: rgba(2, 6, 15, 0.7); }
+.land-charm { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(2, 6, 15, 0.45); }
+.land-charm > span:nth-child(2) { flex: 1; min-width: 0; }
+.land-charm b { color: #fde68a; }
+.land-charm small { display: block; color: #cbd5e1; font-size: 12px; line-height: 1.35; }
+.land-charm small i { display: block; color: var(--muted); }
+.land-charm.locked .ch-icon { filter: grayscale(1); opacity: 0.6; }
+.land-charm.locked b { color: #cbd5e1; }
+.land-charm .mini { flex: none; }
+.mini:disabled { opacity: 0.45; cursor: default; }
+.ch-icon { font-size: 24px; line-height: 1; }
+.buff.land { --tint: rgba(196, 181, 253, 0.16); border-color: rgba(196, 181, 253, 0.6); color: #e9e3ff; }
+.buff.late { --tint: rgba(251, 113, 133, 0.2); border-color: rgba(251, 113, 133, 0.7); color: #fecdd3; }
+.buff.hot { --tint: rgba(249, 115, 22, 0.2); border-color: rgba(249, 115, 22, 0.7); color: #fed7aa; }
+
 /* ---- first steps: a spotlight and a bubble ---- */
 .coach { position: fixed; inset: 0; z-index: 8; pointer-events: none; }
 .coach-spot {
