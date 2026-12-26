@@ -252,13 +252,25 @@
      is a proof (slower: use it to confirm a loss, not for hints).
      `avoid` (optional) lists earlier positions the line may not pass through, so
      hints don't walk you back to where you just were (a "false" then proves nothing).
-     `goal` (optional) is a winning line found before, as { keys, moves } from lineKeys:
+     `goal` (optional) is a winning line found before, as { keys, moves, steps } from line():
      reaching any table on it counts as a win, and the answer goes on with the rest of
-     it. Getting back onto a known line is far quicker than finding a new one. */
+     it. Getting back onto a known line is far quicker than finding a new one. The
+     search also tries that line's moves first (goal.steps), which card goes onto which,
+     so playing the line's moves in another order, or a detour from it, is no trouble. */
   function solve(pos, draw, maxNodes, maxMs, full, avoid, goal) {
-    let goals = null;
-    if (goal && goal.keys) { goals = new Map(); goal.keys.forEach((k, i) => goals.set(k, i)); }
+    let goals = null, near = null; // near: a quick test that rules out most tables before the full key is made
+    const tag = (f, n) => (((f[0] * 14 + f[1]) * 14 + f[2]) * 14 + f[3]) * 32 + n;
+    if (goal && goal.keys) {
+      goals = new Map(); near = new Set();
+      goal.keys.forEach((k, i) => {
+        const [f, T] = k.split('|');
+        goals.set(k, i); near.add(tag(f.split(',').map(Number), T ? T.split(',').length : 0));
+      });
+    }
     let rest = null;
+    const steps = goal && goal.steps ? new Map() : null;
+    if (steps) goal.steps.forEach((k, i) => { if (!steps.has(k)) steps.set(k, i); });
+    const rankIn = (s, m) => { const i = steps.get(stepOf(s, m)); return i === undefined ? 1e6 : i; };
     const seen = new Set();
     if (avoid) {
       for (const a of avoid) { const t = toSolver(a); autoSafe(t, [], draw); seen.add(keyOf(t, draw)); }
@@ -271,7 +283,7 @@
       const mark = path.length;
       autoSafe(s, path, draw);
       if (won(s)) return true;
-      if (goals) {
+      if (goals && near.has(tag(s.found, s.T.length))) {
         const i = goals.get(planKeyOf(s));
         if (i !== undefined && (draw === 1 || fine(s, goal.moves, i, draw))) { rest = goal.moves.slice(i); return true; }
       }
@@ -279,7 +291,8 @@
       if (seen.has(key)) { path.length = mark; return false; }
       seen.add(key);
       if (++nodes > maxNodes || (until && !(nodes & 1023) && Date.now() > until)) { out = true; path.length = mark; return false; }
-      const moves = genMoves(s, draw, full);
+      let moves = genMoves(s, draw, full);
+      if (steps && moves.length > 1) moves = moves.map(m => ({ m, r: rankIn(s, m) })).sort((a, b) => a.r - b.r).map(x => x.m);
       for (const m of moves) {
         path.push(m);
         if (dfs(apply(clone(s), m))) return true;
@@ -311,11 +324,19 @@
   function planKeyOf(s) {
     return s.found.join(',') + '|' + s.T.join(',') + '|' + s.tab.map(p => p.down + ':' + p.cards.join(',')).join('/');
   }
+  // A move as "this card onto that one" (52: its home pile, 53: an empty pile), which
+  // means the same thing on any table.
+  function stepOf(s, m) {
+    const c = m.k === 'talon' ? s.T[m.p - 1] : m.k === 'tab' ? s.tab[m.from].cards[m.i] : m.s * 13 + s.found[m.s] - 1;
+    if (m.to === 'f') return c * 64 + 52;
+    const q = s.tab[m.to].cards;
+    return c * 64 + (q.length ? q[q.length - 1] : 53);
+  }
   const planKey = pos => planKeyOf(toSolver(pos));
-  function lineKeys(pos, moves) {
-    const s = toSolver(pos), keys = [];
-    for (const m of moves) { keys.push(planKeyOf(s)); apply(s, m); }
-    return keys;
+  function line(pos, moves) {
+    const s = toSolver(pos), keys = [], steps = [];
+    for (const m of moves) { keys.push(planKeyOf(s)); steps.push(stepOf(s, m)); apply(s, m); }
+    return { keys, moves, steps };
   }
 
   // Can the rest of a line, from move i, still be played from this table? Two tables
@@ -323,7 +344,28 @@
   // that changes which deck cards the line can reach.
   const lineFits = (pos, moves, i, draw) => draw === 1 || fine(toSolver(pos), moves, i, draw);
 
-  const api = { suitOf, rankOf, isRed, fitsOn, deal, solve, toSolver, reach, planKey, lineKeys, lineFits };
+  /* What the workers run: search the way a hint needs it. `first` is a win from the start
+     of the deal, worked out here from the deal number when it isn't given, so there is
+     always a line to follow. First a short search along each known line, then a long one with its own order.
+     Returns solve()'s answer, with `first` added. */
+  function look(o) {
+    const { pos, draw, maxNodes, maxMs, sure, avoid, goal, n } = o;
+    let first = o.first || null;
+    if (!first && n) { const d = deal(n), w = solve(d, draw, 100000, 2000); if (w.solved) first = line(d, w.moves); }
+    const known = [goal, first].filter(Boolean);
+    const back = avoid && avoid.length ? avoid : null;
+    const goalOnly = known[0] && { keys: known[0].keys, moves: known[0].moves }; // the long searches go their own way
+    let r = null;
+    for (const g of known) if (!r || !r.solved) r = solve(pos, draw, 30000, 500, false, back, g);
+    const t = Date.now(), left = () => maxMs && Math.max(1000, maxMs - (Date.now() - t)); // the quick tries don't use up the long search's time
+    if (back && !(r && r.solved)) r = solve(pos, draw, maxNodes, maxMs && maxMs / 2, false, back, goalOnly);
+    if (!r || !r.solved) r = solve(pos, draw, maxNodes, left(), false, null, goalOnly);
+    if (sure && r.solved === false) r = solve(pos, draw, maxNodes, left(), true, null, goalOnly);
+    r.first = first;
+    return r;
+  }
+
+  const api = { suitOf, rankOf, isRed, fitsOn, deal, solve, toSolver, reach, planKey, line, lineFits, look };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OwlSolitaire = api;
 })(this);

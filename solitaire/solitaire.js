@@ -701,10 +701,11 @@
     if (!S.sad || G.done || typeof Worker === 'undefined') return;
     checkT = setTimeout(() => {
       if (!checker) {
-        try { checker = new Worker('hint-worker.js?v=6'); } catch (e) { return; }
+        try { checker = new Worker('hint-worker.js?v=7'); } catch (e) { return; }
         checker.onmessage = e => {
           checking = false;
           if (e.data.id !== checkJob || G.done) return;
+          setFirst(e.data.r.first);
           if (e.data.r.solved === false) { lost = true; setSad(); }
           else if (e.data.r.solved) { lost = false; setSad(); if (e.data.r.moves.length && !planMove()) setPlan(e.data.r.moves); }
           else stuck.add(E.planKey(solverPos()));
@@ -712,7 +713,7 @@
         checker.onerror = () => { checking = false; checker = null; };
       }
       checking = true;
-      checker.postMessage({ id: ++checkJob, pos: solverPos(), draw: G.draw, maxNodes: 1000000, maxMs: 5000, sure: true, goal: plan });
+      checker.postMessage({ id: ++checkJob, pos: solverPos(), draw: G.draw, maxNodes: 1000000, maxMs: 5000, sure: true, goal: plan, first, n: G.n });
     }, 400);
   }
 
@@ -726,12 +727,19 @@
   // plan: the latest winning line; lines: every table on any line found this deal,
   // with where that line goes next; start: the deal's first table, always winnable
   // stuck: tables a search gave up on; undoTo: the way back to a winnable table
-  let plan = null, lines = new Map(), start = '', undoTo = null, stuck = new Set();
+  let plan = null, first = null, lines = new Map(), start = '', undoTo = null, stuck = new Set();
   function setPlan(moves) {
-    plan = { keys: E.lineKeys(solverPos(), moves), moves };
+    plan = E.line(solverPos(), moves);
     plan.keys.forEach((k, i) => lines.set(k, { moves, i }));
+    stuck.clear(); // with a new line to follow, those tables are worth another look
   }
-  function resetPlans() { plan = null; undoTo = null; stuck = new Set(); lines = new Map(); start = E.planKey(E.deal(G.n)); }
+  // a win from the start of the deal, which the workers find and searches then follow
+  function setFirst(l) {
+    if (!l || first) return;
+    first = l;
+    l.keys.forEach((k, i) => { if (!lines.has(k)) lines.set(k, { moves: l.moves, i }); });
+  }
+  function resetPlans() { plan = null; first = null; undoTo = null; stuck = new Set(); lines = new Map(); start = E.planKey(E.deal(G.n)); }
   // on a known winning line, with the deck where the rest of that line can still reach it
   function lineAt(pos) {
     const at = lines.get(E.planKey(pos));
@@ -753,13 +761,13 @@
     $('#btnHint').classList.add('thinking');
     if (!worker && typeof Worker !== 'undefined') {
       try {
-        worker = new Worker('hint-worker.js?v=6');
+        worker = new Worker('hint-worker.js?v=7');
         worker.onmessage = e => finishHint(e.data.id, e.data.r);
-        worker.onerror = () => { worker = null; if (pending) finishHint(pending.id, E.solve(solverPos(), G.draw, 100000)); };
+        worker.onerror = () => { worker = null; if (pending) finishHint(pending.id, E.look({ pos: solverPos(), draw: G.draw, maxNodes: 100000, goal: plan, first, n: G.n })); };
       } catch (err) { worker = null; }
     }
-    if (worker) worker.postMessage({ id, pos: solverPos(), draw: G.draw, maxNodes: 2000000, maxMs: canUndo() && hist.length ? 4000 : 10000, sure: true, avoid: recent(), goal: plan });
-    else requestAnimationFrame(() => setTimeout(() => finishHint(id, E.solve(solverPos(), G.draw, 100000)), 0));
+    if (worker) worker.postMessage({ id, pos: solverPos(), draw: G.draw, maxNodes: 2000000, maxMs: canUndo() && hist.length ? 4000 : 10000, sure: true, avoid: recent(), goal: plan, first, n: G.n });
+    else requestAnimationFrame(() => setTimeout(() => finishHint(id, E.look({ pos: solverPos(), draw: G.draw, maxNodes: 100000, goal: plan, first, n: G.n })), 0));
   }
   function cancelHint() {
     if (!pending) return;
@@ -771,6 +779,7 @@
     if (!pending || pending.id !== id) return;
     pending = null;
     $('#btnHint').classList.remove('thinking');
+    setFirst(r.first);
     if (!G.done) showHintFor(r);
   }
   function showHintFor(r) {
@@ -811,7 +820,8 @@
     }
     if (!undoTo) return false;
     const n = hist.length - undoTo.i;
-    toast((lost ? 'There’s no way to win from here. ' : '') + (n === 1 ? 'Undo your last move. You can win from there.' : `Undo ${n} moves. You can win from there.`), true);
+    const go = n === 1 ? 'your last move' : `${n} moves`;
+    toast(lost ? `There’s no way to win from here. Undo ${go}. You can win from there.` : `I can’t tell if you can win from here, but you can if you undo ${go}.`, true);
     $('#btnUndo').classList.add('hint');
     return true;
   }
