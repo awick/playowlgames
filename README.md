@@ -1,6 +1,6 @@
 # Owl Games
 
-[playowlgames.com](https://playowlgames.com/): a home page for the owl games, and Owl Clicker, Drum & Hoot Corps Internatowl, Owlet Parade, Perch, Moonlight Swoop, Hootenanny, Night Watch, Haywire, Wise Owl, Owl Solitaire, Talkie, Whisker Woods and Barnstorm. Plain HTML, CSS and JavaScript with no build step. The games (code, art and music) are AI-generated, and the home page says so in its first line and in its search and link-preview text.
+[playowlgames.com](https://playowlgames.com/): a home page for the owl games, and Owl Clicker, Drum & Hoot Corps Internatowl, Owlet Parade, Perch, Moonlight Swoop, Hootenanny, Night Watch, Haywire, Wise Owl, Owl Solitaire, Talkie, Whisker Woods, Barnstorm and Hoot for Hoot. Plain HTML, CSS and JavaScript with no build step, and one small Node server for the two-player game. The games (code, art and music) are AI-generated, and the home page says so in its first line and in its search and link-preview text.
 
 | Path | What | Files |
 |---|---|---|
@@ -18,11 +18,12 @@
 | `/talkie/` | Talkie | `talkie/` |
 | `/woods/` | Whisker Woods | `woods/` |
 | `/barnstorm/` | Barnstorm | `barnstorm/` |
+| `/hootforhoot/` | Hoot for Hoot | `hootforhoot/` (its server is in `hootforhoot/server/`, at `/hootforhoot/api/`) |
 | `/defense/` | Owl Defense | `defense/` (its own README) |
 
 owldefensegame.com serves Owl Defense at `/` and `/defense/`, and Owl Clicker at `/click/`, all straight from this folder, with no redirect. Browsers keep saves per domain, so an Owl Clicker farm at owldefensegame.com/click/ and one at playowlgames.com/click/ are separate; the save code in the clicker's menu moves a farm between them. The routing is in `../Caddyfile`.
 
-**Home page link preview.** `social.png` is `tools/social.html` captured with headless Chrome at 1200×630, served from the site root: every game as a taped-up polaroid in two rows of seven, each photo a crop of that game's own `social.png` (the crop is set per game in `GAMES`). Add a game there, change the count in the headline and capture again.
+**Home page link preview.** `social.png` is `tools/social.html` captured with headless Chrome at 1200×630, served from the site root: every game as a taped-up polaroid in a row of eight and a row of seven, each photo a crop of that game's own `social.png` (the crop is set per game in `GAMES`). Add a game there, change the count in the headline and capture again.
 
 **The shared header.** Every game starts its header (Owl Defense: its side panel) with the same three things: an owl button (‹ and the site owl) back to all the games, a **?** button for how to play, and the game's name, which reloads the game. It's `defense/og.css` and `defense/js/og.js`, loaded as `../defense/…` so the same path works on owldefensegame.com, where `og.js` points the owl button at playowlgames.com. On phones (480 px wide or less) a long name wraps onto two smaller lines, and `og.js` checks that the name fits at any width: if it doesn't (a crowded header, a folding phone's inner screen), it gets the small two-line style (`og-small`), and if it still doesn't, it's dropped (`og-noname`), so it never shows cut off; games whose own numbers fill a phone's header (Perch, Owlet Parade, Owl Solitaire, Haywire: class `og-tight`) keep just the owl and ? buttons there. The ? opens the game's help, a `<template id="ogHelp">` in its page, in a popup (`.og-dlg`) that ends with Back to the game and a Reload link, so a phone with no name in its header can still reload. Owl Defense sets `window.ogHelp` to open its own guide instead, and Talkie copies its list screen's How to play into the template. A game that runs on a clock sets `window.ogPause`, called when the help opens; it stays paused after the help closes. While the help is open, keys don't reach the game and Escape closes it. A game that would lose a run in progress sets `window.ogBusy` (Owl Defense once a wave has started, Wise Owl mid-game, with its own question), and then both links ask first.
 
@@ -51,11 +52,11 @@ caddy run --config /tmp/owlgames.Caddyfile --adapter caddyfile
 
 Then open http://localhost:18082/. Run it from this folder so the relative roots resolve.
 
-Any static file server works too, for example `python3 -m http.server 18082` from this folder.
+Any static file server works too, for example `python3 -m http.server 18082` from this folder. Hoot for Hoot's two-player games need its server: `node hootforhoot/server/server.js --dev` runs it and serves the whole site at http://localhost:3230/.
 
 ## Serving it
 
-`Caddyfile` has the playowlgames.com and owldefensegame.com sites. The server keeps a checkout of this repo at `/playowlgames`, and its `/etc/caddy/Caddyfile` has `import /playowlgames/Caddyfile`. To deploy, push, then `git -C /playowlgames pull` on the server; if `Caddyfile` changed, also `sudo systemctl reload caddy`.
+`Caddyfile` has the playowlgames.com and owldefensegame.com sites. The server keeps a checkout of this repo at `/playowlgames`, and its `/etc/caddy/Caddyfile` has `import /playowlgames/Caddyfile`. To deploy, push, then `git -C /playowlgames pull` on the server; if `Caddyfile` changed, also `sudo systemctl reload caddy`, and if `hootforhoot/rules.js` or `hootforhoot/server/` changed, `sudo systemctl restart hootforhoot` (see Hoot for Hoot below).
 
 ## Owl Clicker
 
@@ -276,6 +277,33 @@ cd solitaire && node tools/solvable.js 3000 100000
 **Tutorial.** A first game opens with five steps in a box at the top (a cornfield, a farm stand, clicking the Screech Owl, flying it into the dark, a Tool Shed), with the button to press glowing; the rival farms wait until it's done. It doesn't come back unless turned on again in the settings.
 
 **Code.** `rules.js` (the numbers, the seeded map maker with dirt lanes from every farm to the middle, and the path finder), `sim.js` (the `World`: units, buildings, shots, fog; plain data linked by ids, so it saves as JSON), `ai.js`, `draw.js` (terrain cached in 16-tile squares, the buildings, a tractor, the owls from Owl Defense's `drawEnemyShape` and its barn and hay bales, the small map and the button pictures) and `main.js` (the page: mouse, keys, panels, cards, the loop at a fixed 1/30 s). The game saves every 15 seconds and when the page is hidden (`owlbarnstorm.game`, deleted when the game ends); settings and the last start-card choices are kept apart (`owlbarnstorm.settings`, `owlbarnstorm.setup`). `window.barnstorm.g` is the world for testing; with every farm set to `ai`, `g.update(1/30)` in a loop plays a whole game in a few seconds (games at every difficulty end in 12 to 22 minutes of game time). `tools/barnstorm-social.html` makes `social.png` (four farms played by the computer, drawn where it's busiest) with headless Chrome at 1200×630; the icon is a barn owl over a red barn.
+
+## Hoot for Hoot
+
+`hootforhoot/` is a two-player, turn-based clicker: two owls on opposite hills, each trying to fill their moon first. One player starts a game and sends the link (`/hootforhoot/#CODE`) or reads out the five-letter code. Turns can be minutes or days apart, and the front page lists your games and whose turn it is. There's also practice against the computer, which runs entirely in the page.
+
+**A turn.** Your flock hoots, then you have 15 seconds from the first tap to use the big owl's 60 taps, then you spend: owlets, night owls and horned owls (hoots every turn), megaphones (each tap 0.5 louder, up to four), a scarecrow (stops the next trick), one trick, or hoots sent to your moon, where they're safe. Unspent hoots are saved. Tricks set off as the turn ends: a barn cat (half the flock doesn't hoot next turn), fog (half the taps next turn), a raccoon (takes half the saved hoots). Tricks and scarecrows are priced by the size of the farm they matter to.
+
+**Winning.** 1,000 hoots fill a moon. The game only ends when both have had the same number of turns, so whoever goes second gets a last answer, and the fuller moon wins. After 20 rounds it ends either way.
+
+**Balance.** The numbers in `rules.js` were set by having `botTurn` play itself thousands of times: games run 10 to 16 rounds, going first wins about half of them (the second player starts with 7 hoots), and there's a price for switching from growing to filling the moon too early. 60 taps in 15 seconds is an easy pace on purpose, so fast fingers don't decide it.
+
+**One set of rules.** `rules.js` runs in the page and on the server. The page tries the taps and buys out on its own copy (Undo just replays the turn without the last one) and sends the whole turn, `{ taps, buys, say }`, when it ends; the server plays it again from its own copy and refuses it if it doesn't add up. The other player's scarecrow is left out of what the server sends (`view()`), so there's nothing to peek at.
+
+**The server** (`server/server.js`) is plain Node with no packages. It listens on 127.0.0.1:3230 and Caddy passes `/hootforhoot/api/*` to it. Each game is in memory and in one small file in `/var/lib/hootforhoot`, written before a turn is answered, so a restart loses nothing. The page asks `GET games/CODE?since=N`, which is held for up to 25 seconds until something changes. A seat's secret token stays in the browser that joined; the server keeps only its hash. Sending a turn twice (a lost answer) counts once. Limits: 5,000 games, 15 new ones an hour from one address, 20 wrong codes, 8 KB a request. Games nobody joined go after 3 days, unfinished ones 30 days after the last move, finished ones after 7.
+
+**Installing it** on the server, once:
+
+```bash
+sudo cp /playowlgames/hootforhoot/server/hootforhoot.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now hootforhoot
+sudo systemctl reload caddy
+```
+
+It uses Arkime's copy of Node (`/opt/arkime/bin/node`) as a throwaway user that can only write its own games and only talk to that machine. `journalctl -u hootforhoot` has its log. **Tests:** `node --test hootforhoot/server/test.js`.
+
+`social.png` is `tools/hootforhoot-social.html` captured with headless Chrome while the server is running with `--dev`.
 
 ## License
 

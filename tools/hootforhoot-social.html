@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Hoot for Hoot's link preview (../hootforhoot/social.png): the game's own scene, late in a
+     close game. Capture at 1200x630 with headless Chrome while the game's server is running
+     (node hootforhoot/server/server.js --dev), e.g.
+     chrome --headless --screenshot=hootforhoot/social.png --window-size=1200,630 --virtual-time-budget=6000 http://localhost:3230/tools/hootforhoot-social.html -->
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #0f1424; color: #eef1fb; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  iframe { position: absolute; inset: 0; width: 1200px; height: 630px; border: 0; }
+  h1 { position: absolute; left: 0; right: 0; top: 34px; margin: 0; text-align: center; font-size: 76px; line-height: .95; letter-spacing: -2px; text-shadow: 0 4px 18px #000a; }
+  p { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 60px 0 22px; background: linear-gradient(#0f142400, #0f1424e6 60%); text-align: center; font-size: 30px; font-weight: 600; text-shadow: 0 2px 8px #000; }
+</style></head>
+<body>
+<iframe src="../hootforhoot/"></iframe>
+<h1>Hoot<br>for Hoot</h1>
+<p>Two owls, two farms, one valley. Play it with a friend.</p>
+<script>
+  document.querySelector('iframe').onload = ev => {
+    const d = ev.target.contentDocument, w = ev.target.contentWindow, s = d.createElement('style');
+    s.textContent = '.top, #panel, #home, .plate { display: none !important; } #main { grid-template: minmax(0, 1fr) / minmax(0, 1fr) !important; }';
+    d.head.append(s);
+    Object.assign(w.hootforhoot.demo.players[0], { owlet: 16, night: 7, horned: 4, light: 780, horn: 2, scare: true });
+    Object.assign(w.hootforhoot.demo.players[1], { owlet: 12, night: 9, horned: 2, light: 640, horn: 1, cat: true });
+  };
+</script>
+</body></html>

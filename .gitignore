@@ -4,3 +4,5 @@
 # secrets, if the games ever need any; the Caddyfile won't serve dotfiles either
 .env
 .env.*
+# Hoot for Hoot games from running its server locally
+hootforhoot/server/data/

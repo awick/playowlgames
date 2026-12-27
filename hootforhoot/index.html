@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T9S4JZBQ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta name="theme-color" content="#0f1424">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hoot for Hoot">
+<title>Hoot for Hoot</title>
+<meta name="description" content="A two-player game of rival owl farms. Take turns tapping up hoots, growing a flock and playing tricks across the valley. First to fill their moon wins.">
+<link rel="canonical" href="https://playowlgames.com/hootforhoot/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Owl Games">
+<meta property="og:title" content="Hoot for Hoot: two owls, two farms, one valley">
+<meta property="og:description" content="Take turns with a friend: tap up hoots, grow a flock and play tricks across the valley. First to fill their moon wins.">
+<meta property="og:url" content="https://playowlgames.com/hootforhoot/">
+<meta property="og:image" content="https://playowlgames.com/hootforhoot/social.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hoot for Hoot: two big owls facing each other from their hills, each with a flock and a moon to fill">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://playowlgames.com/hootforhoot/social.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="../defense/og.css?v=4">
+<link rel="stylesheet" href="hootforhoot.css?v=1">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="og"><a class="og-home" href="../" title="All owl games" aria-label="All owl games"><i aria-hidden="true">‹</i><img src="../defense/owl.svg" alt=""></a><button class="og-help" type="button" title="How to play" aria-label="How to play">?</button><a class="og-game" href="./" title="Reload Hoot for Hoot">Hoot for Hoot</a></div>
+    <span id="round" class="round"></span>
+    <button id="btnMute" class="icon" aria-label="Mute sound">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
+    <button id="btnGames" class="icon" aria-label="All your games">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    <div id="scene">
+      <canvas id="view" aria-label="Two owl farms on opposite hills: yours on the left, theirs on the right."></canvas>
+      <div class="plate me"><b id="nameMe"></b><span id="lightMe"></span></div>
+      <div class="plate them"><b id="nameThem"></b><span id="lightThem"></span></div>
+      <div id="sayMe" class="say me hidden"></div>
+      <div id="sayThem" class="say them hidden"></div>
+    </div>
+
+    <div id="panel">
+      <section id="pWatch" class="phase">
+        <h2 id="watchTitle"></h2>
+        <ul id="watchList" class="news"></ul>
+        <table id="cmp"><tr><td></td><th id="cmpYou" class="you"></th><th id="cmpThem" class="they"></th></tr><tr><td>Flock hoots a turn</td><td id="flockYou"></td><td id="flockThem"></td></tr><tr><td>Hoots saved</td><td id="saveYou"></td><td id="saveThem"></td></tr></table>
+        <div class="foot"><p id="watchNote" class="muted" role="status"></p><button id="btnGo" class="big">Start tapping</button></div>
+      </section>
+      <section id="pTap" class="phase">
+        <h2 id="tapTitle">Tap the owl!</h2>
+        <p class="tapcount"><b id="tapGot">0</b> hoots</p>
+        <div class="bar"><i id="breath"></i></div>
+        <p id="tapNote" class="muted"></p>
+      </section>
+      <section id="pShop" class="phase">
+        <div class="purse"><span><b id="hoots">0</b> hoots to spend</span><button id="btnUndo" class="small">Undo</button></div>
+        <div id="shop"></div>
+        <div class="moonrow"><span>Send to your moon</span><button data-part="0.25">¼</button><button data-part="0.5">½</button><button data-part="1">All</button></div>
+        <div class="endrow"><button id="btnSay" class="saybtn" aria-label="Shout something across the valley" aria-expanded="false">💬</button><button id="btnEnd" class="big">End turn</button></div>
+        <div id="says" class="says hidden"></div>
+      </section>
+      <section id="pOver" class="phase">
+        <h2 id="overTitle"></h2>
+        <p id="overText"></p>
+        <p id="overWins" class="muted"></p>
+        <div class="overbtns"><button id="btnAgain" class="big">Play again</button><button id="btnLeave" class="small">All your games</button></div>
+      </section>
+    </div>
+
+    <div id="home" class="overlay">
+      <div class="card" id="cHome">
+        <h1>Hoot for Hoot</h1>
+        <p id="homeText">Two owls, two farms, one valley. Take turns with a friend. First to fill their moon wins.</p>
+        <label class="field"><span>Your name</span><input id="name" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label>
+        <button id="btnNew" class="big">Start a game with a friend</button>
+        <form id="joinForm" class="join"><input id="code" maxlength="5" placeholder="Code" aria-label="Game code" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="small">Join with a code</button></form>
+        <button id="btnPractice" class="small wide">Practice against the computer</button>
+        <div id="mine" class="hidden"><h3>Your games</h3><ul id="mineList"></ul></div>
+        <p id="homeErr" class="err" role="alert"></p>
+      </div>
+      <div class="card hidden" id="cWait">
+        <h2>Invite a friend</h2>
+        <p>Send them the link, or have them type this code:</p>
+        <p id="bigCode" class="bigcode"></p>
+        <button id="btnShare" class="big">Send the link</button>
+        <p id="waitNote" class="muted" role="status">Waiting for them to join…</p>
+        <div class="overbtns"><button id="btnBack" class="small">All your games</button><button id="btnCancel" class="small">Cancel this game</button></div>
+      </div>
+    </div>
+  </main>
+  <div id="toast" class="toast hidden" role="status"></div>
+</div>
+<template id="ogHelp">
+  <h2>How to play Hoot for Hoot</h2>
+  <p>You and a friend each have an owl farm on opposite hills. Fill your moon with 1,000 hoots before they fill theirs.</p>
+  <h3>Your turn</h3>
+  <ul>
+    <li>Your flock hoots for you first.</li>
+    <li>Then tap the big owl (or press Space). It has breath for 60 hoots a turn, and 15 seconds to use it.</li>
+    <li>Then spend your hoots, or save them, and end your turn.</li>
+  </ul>
+  <h3>What to buy</h3>
+  <ul>
+    <li><b>Owlets, night owls and horned owls</b> hoot by themselves at the start of every turn.</li>
+    <li><b>A megaphone</b> makes every tap louder. You can have four.</li>
+    <li><b>A scarecrow</b> stops the next trick played on you. They can't see that you have one.</li>
+  </ul>
+  <h3>Tricks</h3>
+  <p>One a turn. It sets off when you end your turn.</p>
+  <ul>
+    <li><b>Barn cat:</b> half their flock hides next turn.</li>
+    <li><b>Thick fog:</b> their owl only has half its breath next turn.</li>
+    <li><b>Raccoon:</b> steals half the hoots they saved. You get them for your next turn.</li>
+  </ul>
+  <h3>Winning</h3>
+  <p>Hoots only count once you send them to your moon, and then they're safe there. You both get the same number of turns, so if the owl who went first fills their moon, the other gets one last go. The fuller moon wins. After 20 rounds it's over either way.</p>
+  <h3>Playing with a friend</h3>
+  <p>You don't have to play at the same time. Take your turn, close the page and come back later: your games are kept for 30 days, and you get back to them in the browser you started them in. The name you type is only shown to your friend, and it's deleted along with the game.</p>
+</template>
+<script src="../defense/js/data.js?v=41"></script>
+<script src="../defense/js/render.js?v=41"></script>
+<script src="rules.js?v=1"></script>
+<script src="hootforhoot.js?v=1"></script>
+<script src="../defense/js/inapp.js?v=1"></script>
+<script src="../defense/js/og.js?v=3"></script>
+</body>
+</html>

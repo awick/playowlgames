@@ -61,6 +61,12 @@ https://playowlgames.com https://www.playowlgames.com {
 		respond 404
 	}
 	redir /defense /defense/ 308
+	# Hoot for Hoot's games between two people: hootforhoot/server/server.js, run by
+	# systemd (hootforhoot.service). It answers slowly on purpose while a page waits for
+	# the other player's turn.
+	handle /hootforhoot/api/* {
+		reverse_proxy 127.0.0.1:3230
+	}
 	handle {
 		root * /playowlgames
 		file_server
