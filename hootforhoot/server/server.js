@@ -20,8 +20,9 @@ const MAX_ROOMS = Number(process.env.MAX_ROOMS || 5000), MAX_BODY = 8192, MAX_PO
 const KEEP = { waiting: 3 * DAY, playing: 30 * DAY, over: 7 * DAY }; // since anyone last did anything
 
 // ---- the games, in memory and one file each -------------------------------------------
-// room: { code, made, touched, ver, no, seats: [{ name, hash }], game, wins, last }
-// ver goes up with every change; no counts the games these two have played.
+// room: { code, made, touched, ver, no, seats: [{ name, hash }], game, wins, last, pokes, dress }
+// ver goes up with every change; no counts the games these two have played. pokes are the
+// last few things they did to each other for fun, and dress is what each owl is wearing.
 const rooms = new Map(), waiters = new Map(); // code -> Set of { seat, res, timer }
 let polls = 0;
 
@@ -38,7 +39,7 @@ function load() {
     if (!f.endsWith('.json')) continue;
     try {
       const r = JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8'));
-      if (CODE.test(r.code) && f === `${r.code}.json` && Array.isArray(r.seats)) rooms.set(r.code, r);
+      if (CODE.test(r.code) && f === `${r.code}.json` && Array.isArray(r.seats)) { if (r.game) R.upgrade(r.game); rooms.set(r.code, r); }
     } catch (e) { console.error(`skipping ${f}: ${e.message}`); }
   }
 }
@@ -64,11 +65,11 @@ function sweep(now = Date.now()) {
   }
 }
 
-const viewOf = (r, seat) => ({ code: r.code, ver: r.ver, no: r.no, seat, names: r.seats.map(s => s.name), wins: r.wins, last: r.last, game: r.game ? R.view(r.game, seat) : null });
+const viewOf = (r, seat) => ({ code: r.code, ver: r.ver, no: r.no, seat, names: r.seats.map(s => s.name), wins: r.wins, last: r.last, pokes: r.pokes || [], dress: r.dress || [{}, {}], game: r.game ? R.view(r.game, seat) : null });
 
 // ---- keeping it civil: how much one address may ask for ------------------------------------
 // Buckets that refill: { n: left, t: when last looked at }.
-const LIMITS = { any: [120, 4], make: [15, 15 / 3600], guess: [20, 20 / 600] }; // [most at once, back per second]
+const LIMITS = { any: [300, 15], make: [15, 15 / 3600], guess: [20, 20 / 600], poke: [20, 1] }; // [most at once, back per second]
 const buckets = new Map();
 function allow(kind, ip) {
   const [max, per] = LIMITS[kind], k = `${kind} ${ip}`, now = Date.now() / 1000;
@@ -187,7 +188,7 @@ async function api(req, res, url) {
     if (b.no === room.no && b.turn < g.turn || b.no < room.no) return send(res, 200, viewOf(room, seat));
     if (g.over || b.no !== room.no || b.turn !== g.turn || g.seat !== seat) throw new Oops(409, 'It is not your turn');
     const next = JSON.parse(JSON.stringify(g)); // a bad turn changes nothing
-    const err = R.playTurn(next, { taps: Number(b.taps), buys: b.buys, say: b.say });
+    const err = R.playTurn(next, { taps: Number(b.taps), stars: Number(b.stars), buys: b.buys, say: b.say });
     if (err) throw new Oops(400, err);
     room.game = next;
     finish(room);
@@ -195,6 +196,12 @@ async function api(req, res, url) {
   } else if (what === 'again') {
     // either one can start the next game; whoever went second goes first
     if (g && g.over) { start(room, R.other(g.first)); changed(room); }
+  } else if (what === 'poke') {
+    if (!g) throw new Oops(409, 'Nobody has joined yet');
+    if (!R.isPoke(b.what)) throw new Oops(400, 'No such thing');
+    if (!allow('poke', `${code} ${seat}`)) throw new Oops(429, 'Give them a rest');
+    R.poke(room, seat, b.what);
+    changed(room);
   } else if (what === 'quit') {
     if (g && !g.over) { R.giveUp(g, seat); finish(room); changed(room); }
     else if (!g) { rooms.delete(code); fs.rmSync(fileOf(code), { force: true }); for (const w of [...(waiters.get(code) || [])]) answer(w, 404, { error: 'That game is gone' }); return send(res, 200, { gone: true }); }

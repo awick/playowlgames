@@ -23,37 +23,112 @@ async function pair(call) {
   return { code, tokens: [a.token, b.token], view: b.view };
 }
 
-test('rules: a trick, a scarecrow, a raccoon and the last answer', () => {
-  const g = R.newGame(['a', 'b'], 0);
-  g.players[0].hoots = 500; g.players[1].hoots = 100; g.players[1].scare = true;
-  assert.equal(R.playTurn(g, { taps: 999, buys: ['raccoon'] }), null);
-  assert.equal(g.players[0].taps, R.BREATH);          // no more breath than that
-  assert.equal(g.players[1].hoots, 100);              // the scarecrow stopped it
-  assert.equal(g.players[1].scare, false);
+// a game with nothing left to chance: both hold these cards, and the sky stays clear
+function plain(hand = ['raccoon', 'cat', 'scare']) {
+  const g = R.newGame(['a', 'b'], 0); g.next = 'clear';
+  for (const p of g.players) { p.hand = [...hand]; p.hoots = 0; }
+  return g;
+}
+const play = (g, buys = [], taps = 0) => { const e = R.playTurn(g, { taps, buys }); g.sky = g.next = 'clear'; return e; };
+
+test('rules: tapping, tricks and scarecrows', () => {
+  const g = plain(), [a, b] = g.players;
+  b.hoots = 100; b.guard = 'scare';
+  assert.equal(R.playTurn(g, { taps: 999, stars: 99, buys: ['card:raccoon'] }), null);
+  assert.equal(a.taps, R.BREATH);                     // no more breath than that
+  assert.equal(a.hoots, R.BREATH + 2 * R.STAR);       // or stars
+  assert.equal(b.hoots, 100); assert.equal(b.guard, null); // the scarecrow stopped it
   assert.ok(g.log.some(l => l.what === 'foiled'));
-  assert.equal(R.playTurn(g, { taps: 0, buys: ['light:40'] }), null);
-  g.players[1].hoots = 60; g.players[1].owlet = 10;
-  const before = g.players[0].hoots, catCost = R.price(g, 0, 'cat');
-  assert.equal(R.playTurn(g, { taps: 0, buys: ['cat'] }), null);
-  assert.equal(g.players[1].hoots, 60 + 20);          // half of ten owlets
-  assert.equal(R.playTurn(g, { taps: 0, buys: [] }), null);
-  const cost = R.price(g, 0, 'raccoon');
-  assert.equal(R.playTurn(g, { taps: 0, buys: ['raccoon'] }), null);
-  assert.equal(g.players[0].hoots, before - catCost - cost + 40);
-  assert.equal(R.playTurn(g, { taps: 0, buys: [] }), null);
-  g.players[0].hoots = R.GOAL;
-  assert.equal(R.playTurn(g, { taps: 0, buys: [`light:${R.GOAL}`] }), null);
-  assert.equal(g.over, null);                         // b still gets an answer
-  assert.equal(R.playTurn(g, { taps: 0, buys: [] }), null);
-  assert.deepEqual(g.over, { winner: 0, why: 'moon' });
+  assert.equal(a.hand.length, 3);                     // and a new card
+  b.owlet = 10; b.hoots = 60; a.hand = ['cat', 'raccoon', 'cow'];
+  assert.equal(play(g, ['light:10']), null);
+  const before = a.hoots;
+  assert.equal(play(g, ['card:cat']), null);
+  assert.equal(b.hoots, 50 + 20);                     // half of ten owlets
+  assert.equal(play(g), null);
+  a.hand = ['raccoon', 'cat', 'cow'];
+  assert.equal(play(g, ['card:raccoon']), null);
+  assert.equal(a.hoots, before + 35);
+  assert.equal(b.hoots, 35 + 40);
+});
+
+test('rules: a mirror sends every trick back', () => {
+  for (const c of R.CARDS.filter(c => c.kind === 'trick')) {
+    const g = plain([c.id, 'scare', 'nest']), [a, b] = g.players;
+    Object.assign(a, { hoots: 100, light: 300, gifts: 1, owlet: 5, night: 2 }); Object.assign(b, { hoots: 80, light: 200, owlet: 4, night: 1, guard: 'mirror' });
+    assert.equal(play(g, [`card:${c.id}`]), null);
+    const t = g.log.find(l => l.what === 'trick'); assert.equal(t.back, true); assert.equal(t.by, 1);
+    assert.equal(b.guard, null);
+    if (c.id === 'raccoon') { assert.equal(a.hoots, 50); assert.equal(b.hoots, 80 + 50 + R.flockHoots(b)); }
+    if (c.id === 'cow') { assert.equal(a.light, 300 - 45); assert.equal(b.light, 200); }
+    if (c.id === 'song') { assert.equal(a.night, 1); assert.equal(b.night, 2); }
+    const flag = { cat: 'cat', fog: 'fog', banana: 'slip', cloud: 'cloud' }[c.id];
+    if (flag) { assert.equal(a[flag], true); assert.equal(b[flag], false); play(g); play(g); assert.equal(a[flag], false); }
+  }
+});
+
+test('rules: carrying hoots to the moon', () => {
+  const g = plain(['wind', 'cloud', 'scare']), [a, b] = g.players;
+  Object.assign(a, { hoots: 900, owlet: 10 });
+  assert.equal(R.carry(g, 0), R.CARRY + 40);
+  assert.ok(play(JSON.parse(JSON.stringify(g)), [`light:${R.CARRY + 41}`]));     // more than they can carry
+  assert.ok(play(JSON.parse(JSON.stringify(g)), [`light:${R.CARRY + 40}`, 'light:1']));
+  const big = JSON.parse(JSON.stringify(g)); big.sky = 'harvest';
+  assert.equal(R.playTurn(big, { taps: 0, buys: ['card:wind', `light:${(R.CARRY + 40) * 4}`] }), null);
+  a.light = 240;
+  assert.equal(play(g, ['light:20', 'card:cloud']), null);
+  assert.equal(a.hoots, 880 + R.GIFTS[0]); assert.equal(a.gifts, 1);             // a present, the first time
+  assert.equal(R.carry(g, 1), R.CARRY / 2);
+  play(g); a.light = 200;
+  assert.equal(play(g, ['light:50']), null); assert.equal(a.hoots, 880 + R.GIFTS[0] + 40 - 50);
+  play(g);
+  Object.assign(a, { light: R.GOAL - 5 });
+  assert.equal(play(g, ['light:5']), null); assert.equal(g.over, null);          // b still gets an answer
+  assert.equal(play(g), null); assert.deepEqual(g.over, { winner: 0, why: 'moon' });
+});
+
+test('rules: skies and hands', () => {
+  const g = plain(['nest', 'choir', 'cat']);
+  assert.ok(R.playTurn(JSON.parse(JSON.stringify(g)), { taps: 5, buys: ['card:nest', 'card:choir'] })); // one a turn
+  g.sky = 'mischief'; assert.equal(R.playTurn(g, { taps: 5, buys: ['card:nest', 'card:choir'] }), null);
+  assert.equal(g.players[0].owlet, 2); assert.equal(g.players[0].hoots, 5 + 4);
+  const h = plain(['cat', 'song', 'cow']); play(h, [], 5); // nothing to play: three new ones
+  assert.equal(new Set(h.players[0].hand).size, 3);
+  const e = plain(); e.sky = 'valley'; R.playTurn(e, { taps: 10, buys: [] }); assert.equal(e.players[0].hoots, 20);
+  for (let i = 0; i < 300; i++) { const k = R.newGame(['a', 'b'], i % 2); while (!k.over) { const s = k.seat; assert.equal(R.playTurn(k, R.botTurn(R.view(k, s), s)), null); assert.ok(k.players.every(p => p.hand.length === 3 && new Set(p.hand).size === 3 && p.hoots >= 0 && p.light >= 0 && p.owlet >= 0)); } }
+});
+
+test('rules: skipping the farm does not win', () => {
+  let won = 0;
+  for (let i = 0; i < 300; i++) {
+    const g = R.newGame(['a', 'b'], i % 2);
+    while (!g.over) {
+      const s = g.seat; if (s) { R.playTurn(g, R.botTurn(g, 1)); continue; }
+      const p = g.players[0], n = Math.min(R.carry(g, 0), p.hoots + R.breath(p));
+      assert.equal(R.playTurn(g, { taps: R.BREATH, buys: [`light:${n}`] }), null);
+    }
+    if (g.over.winner === 0) won++;
+  }
+  assert.ok(won < 5, `won ${won}`);
 });
 
 test('rules: turns that do not add up', () => {
-  for (const buys of [['horned'], ['cat'], ['raccoon', 'fog'], ['light:9999'], ['light:-5'], ['light:1.5'], ['light:x'], ['__proto__'], ['constructor'], [null], [{}], 'owlet', undefined]) {
-    const g = R.newGame(['a', 'b'], 0);
-    assert.ok(R.playTurn(g, { taps: 60, buys }), JSON.stringify(buys));
+  for (const buys of [['horned'], ['card:cat'], ['card:raccoon'], ['card:pie'], ['card:__proto__'], ['card:'], ['card:scare', 'card:scare'], ['cat'], ['light:9999'], ['light:-5'], ['light:1.5'], ['light:x'], ['__proto__'], ['constructor'], [null], [{}], 'owlet', undefined]) {
+    const g = plain();
+    assert.ok(R.playTurn(g, { taps: 40, buys }), JSON.stringify(buys));
   }
-  for (const taps of [NaN, -5, Infinity, 'x', null]) { const g = R.newGame(['a', 'b'], 0); R.playTurn(g, { taps, buys: [] }); assert.ok(g.players[0].hoots >= 0 && g.players[0].hoots <= 60); }
+  for (const n of [NaN, -5, Infinity, 'x', null, undefined]) { const g = plain(); R.playTurn(g, { taps: n, stars: n, buys: [] }); assert.ok(g.players[0].hoots >= 0 && g.players[0].hoots <= 48); }
+});
+
+test('rules: secrets, and games from before', () => {
+  const g = plain(['mirror', 'cat', 'fog']); g.players[1].hand = ['nest', 'cat', 'fog']; play(g, ['card:mirror']);
+  const v = R.view(g, 1);
+  assert.deepEqual(v.players[0].hand, [null, null, null]); assert.equal(v.players[0].guard, null); assert.equal(R.view(g, 0).players[0].guard, 'mirror');
+  assert.ok(!JSON.stringify(v).includes('mirror')); assert.ok(v.log.some(l => l.what === 'sneaky'));
+  const old = { v: 1, first: 0, seat: 1, turn: 4, round: 2, trick: null, log: [{ turn: 3, seat: 0, what: 'trick', id: 'cat' }], over: null, players: ['a', 'b'].map(name => ({ name, hoots: 50, light: 300, owlet: 3, night: 1, horned: 0, horn: 1, scare: true, cat: false, fog: true, taps: 120 })) };
+  R.upgrade(old);
+  assert.equal(old.players[0].guard, 'scare'); assert.equal(old.players[1].light, 300);
+  while (!old.over) assert.equal(R.playTurn(old, R.botTurn(old, old.seat)), null);
 });
 
 test('server', { concurrency: true }, async t => {
@@ -68,8 +143,7 @@ test('server', { concurrency: true }, async t => {
       let v = view, n = 0;
       while (!v.game.over) {
         const seat = v.game.seat, mine = await call('GET', `games/${code}`, { token: tokens[seat] });
-        assert.equal(mine.game.players[1 - seat].scare, null); // a secret
-        // the bot can't see the other scarecrow either
+        assert.deepEqual(mine.game.players[1 - seat].hand, [null, null, null]); // a secret
         const turn = R.botTurn(mine.game, seat);
         v = await call('POST', `games/${code}/turn`, { token: tokens[seat], body: { no: v.no, turn: v.game.turn, ...turn } });
         assert.equal(v.status, 200, v.error);
@@ -107,6 +181,18 @@ test('server', { concurrency: true }, async t => {
       assert.equal(twice.status, 200); assert.equal(twice.ver, ok.ver); // counted once
       const q = await call('POST', `games/${code}/quit`, { token: tokens[seat], body: {} });
       assert.deepEqual(q.game.over, { winner: 1 - seat, why: 'gaveup' });
+    }),
+    t.test('pokes', async () => {
+      const { code, tokens, view } = await pair(call), poke = (s, what) => call('POST', `games/${code}/poke`, { token: tokens[s], body: { what } });
+      const wait = call('GET', `games/${code}?since=${view.ver}`, { token: tokens[1] });
+      const hat = await poke(0, 'hat');
+      assert.equal((await wait).pokes[0].id, 'hat'); assert.ok(hat.dress[1].hat >= 0); assert.deepEqual(hat.game, (await call('GET', `games/${code}`, { token: tokens[0] })).game);
+      await poke(0, 'stache');
+      const off = await poke(1, 'shake'); assert.deepEqual(off.dress, [{}, {}]); assert.deepEqual(off.pokes.map(p => [p.n, p.from]), [[1, 0], [2, 0], [3, 1]]);
+      for (const bad of ['slap', '__proto__', null, 7, undefined]) assert.equal((await poke(0, bad)).status, 400);
+      const many = []; for (let i = 0; i < 24; i++) many.push((await poke(0, 'poke')).status);
+      assert.equal(many[0], 200); assert.ok(many.includes(429)); assert.equal((await poke(1, 'kiss')).pokes.length, 12);
+      assert.equal((await call('POST', `games/${code}/poke`, { token: 'x'.repeat(32), body: { what: 'poke' } })).status, 403);
     }),
     t.test('odd requests', async () => {
       assert.equal((await call('GET', 'games/ZZZZZ')).status, 404);

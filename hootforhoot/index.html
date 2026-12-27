@@ -33,7 +33,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../defense/og.css?v=4">
-<link rel="stylesheet" href="hootforhoot.css?v=1">
+<link rel="stylesheet" href="hootforhoot.css?v=2">
 </head>
 <body>
 <div id="app">
@@ -60,8 +60,10 @@
     <div id="panel">
       <section id="pWatch" class="phase">
         <h2 id="watchTitle"></h2>
+        <p class="sky"><span id="skyNow"></span> <span id="skyNext" class="muted"></span></p>
         <ul id="watchList" class="news"></ul>
         <table id="cmp"><tr><td></td><th id="cmpYou" class="you"></th><th id="cmpThem" class="they"></th></tr><tr><td>Flock hoots a turn</td><td id="flockYou"></td><td id="flockThem"></td></tr><tr><td>Hoots saved</td><td id="saveYou"></td><td id="saveThem"></td></tr></table>
+        <div class="pokes" role="group" aria-label="Things to do to your friend's owl, just for fun"></div>
         <div class="foot"><p id="watchNote" class="muted" role="status"></p><button id="btnGo" class="big">Start tapping</button></div>
       </section>
       <section id="pTap" class="phase">
@@ -73,7 +75,9 @@
       <section id="pShop" class="phase">
         <div class="purse"><span><b id="hoots">0</b> hoots to spend</span><button id="btnUndo" class="small">Undo</button></div>
         <div id="shop"></div>
-        <div class="moonrow"><span>Send to your moon</span><button data-part="0.25">¼</button><button data-part="0.5">½</button><button data-part="1">All</button></div>
+        <p id="handNote" class="handnote"></p>
+        <div id="hand"></div>
+        <div class="moonrow"><span id="carry"></span><button data-part="0.5">½</button><button data-part="1">All</button></div>
         <div class="endrow"><button id="btnSay" class="saybtn" aria-label="Shout something across the valley" aria-expanded="false">💬</button><button id="btnEnd" class="big">End turn</button></div>
         <div id="says" class="says hidden"></div>
       </section>
@@ -81,6 +85,7 @@
         <h2 id="overTitle"></h2>
         <p id="overText"></p>
         <p id="overWins" class="muted"></p>
+        <div class="pokes" role="group" aria-label="Things to do to your friend's owl, just for fun"></div>
         <div class="overbtns"><button id="btnAgain" class="big">Play again</button><button id="btnLeave" class="small">All your games</button></div>
       </section>
     </div>
@@ -114,31 +119,36 @@
   <h3>Your turn</h3>
   <ul>
     <li>Your flock hoots for you first.</li>
-    <li>Then tap the big owl (or press Space). It has breath for 60 hoots a turn, and 15 seconds to use it.</li>
-    <li>Then spend your hoots, or save them, and end your turn.</li>
+    <li>Then tap the big owl (or press Space). It has breath for 40 hoots, and 10 seconds to use it. Tap a shooting star for a few more.</li>
+    <li>Then buy owls, play a card, send hoots to your moon, and end your turn. What you don't spend is saved.</li>
   </ul>
+  <h3>Your moon</h3>
+  <p>Hoots only count once they're in your moon, and your owls have to carry them there. A bigger flock carries more each turn, so you can't skip the farm. When it's a quarter, half and three quarters full, your moon gives you a present of hoots.</p>
   <h3>What to buy</h3>
   <ul>
-    <li><b>Owlets, night owls and horned owls</b> hoot by themselves at the start of every turn.</li>
+    <li><b>Owlets, night owls and horned owls</b> hoot by themselves every turn, and each carries as many to the moon as it hoots.</li>
     <li><b>A megaphone</b> makes every tap louder. You can have four.</li>
-    <li><b>A scarecrow</b> stops the next trick played on you. They can't see that you have one.</li>
   </ul>
-  <h3>Tricks</h3>
-  <p>One a turn. It sets off when you end your turn.</p>
+  <h3>Cards</h3>
+  <p>You hold three, and they're free. Play one a turn, or play none and get three new ones.</p>
   <ul>
-    <li><b>Barn cat:</b> half their flock hides next turn.</li>
-    <li><b>Thick fog:</b> their owl only has half its breath next turn.</li>
-    <li><b>Raccoon:</b> steals half the hoots they saved. You get them for your next turn.</li>
+    <li><b>Red cards</b> are tricks. They set off when you end your turn.</li>
+    <li><b>Blue cards</b> wait in secret for the next trick played on you: a scarecrow stops it, a mirror sends it back.</li>
+    <li><b>Green cards</b> help you right away.</li>
   </ul>
+  <h3>The sky</h3>
+  <p>Most rounds have a special sky, the same for both of you. You can always see what the next one will be, so plan for it.</p>
+  <h3>Just for fun</h3>
+  <p>Poke, tickle, throw a pie or put a silly hat on their owl whenever you like, even when it isn't your turn. None of it changes the score. Tap your own owl to shake off a hat.</p>
   <h3>Winning</h3>
-  <p>Hoots only count once you send them to your moon, and then they're safe there. You both get the same number of turns, so if the owl who went first fills their moon, the other gets one last go. The fuller moon wins. After 20 rounds it's over either way.</p>
+  <p>You both get the same number of turns, so if the owl who went first fills their moon, the other gets one last go. The fuller moon wins. After 16 rounds it's over either way.</p>
   <h3>Playing with a friend</h3>
   <p>You don't have to play at the same time. Take your turn, close the page and come back later: your games are kept for 30 days, and you get back to them in the browser you started them in. The name you type is only shown to your friend, and it's deleted along with the game.</p>
 </template>
 <script src="../defense/js/data.js?v=41"></script>
 <script src="../defense/js/render.js?v=41"></script>
-<script src="rules.js?v=1"></script>
-<script src="hootforhoot.js?v=1"></script>
+<script src="rules.js?v=2"></script>
+<script src="hootforhoot.js?v=2"></script>
 <script src="../defense/js/inapp.js?v=1"></script>
 <script src="../defense/js/og.js?v=3"></script>
 </body>
