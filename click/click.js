@@ -909,7 +909,7 @@
       ctx.font = `700 ${Math.round(mr * 0.55)}px sans-serif`;
       for (let j = 0; j < Math.min(3, nChoir); j++) { // notes drift up and fade
         const k = (time * 0.3 + j / 3) % 1;
-        ctx.globalAlpha = Math.sin(k * Math.PI) * 0.75;
+        ctx.globalAlpha = Math.sin(k * Math.PI) * 0.75 * (1 - fear); // too scared to sing
         ctx.fillText(j % 2 ? '♫' : '♪', mx + (j - 1) * mr * 1.3 + Math.sin(time + j) * 5, Math.max(TICKER_H + 10, my - mr * 1.2 - k * mr * 1.2));
       }
       ctx.globalAlpha = 1;
@@ -919,7 +919,7 @@
         // an ellipse, flattened when the moon sits close under the news bar (phones)
         const rx = mr * (row ? 1.95 : 1.5), ry = Math.min(rx, Math.max(mr * 1.1, (my - TICKER_H - 8) * (row ? 1 : 0.8)));
         ctx.globalAlpha = row ? 0.85 : 1;
-        sprite(CHOIR[i % 3], mx + Math.cos(a) * rx, my + Math.sin(a) * ry - hop(gChoir, i) - Math.abs(Math.sin(time * 3 + i)) * 1.5, s * 0.07, Math.PI / 2, i, gChoir);
+        sprite(CHOIR[i % 3], mx + Math.cos(a) * rx + tremble(i), my + Math.sin(a) * ry - hop(gChoir, i) - Math.abs(Math.sin(time * 3 + i)) * 1.5, s * 0.07, Math.PI / 2, i, gChoir);
       }
       ctx.globalAlpha = 1;
     }
@@ -927,8 +927,8 @@
     const nSnowy = crowd(ownOf('snowy'), 6, 40), gSnowy = glowAmt('snowy');
     for (let i = nSnowy - 1; i >= 0; i--) {
       const d = i < 6 ? 1 : 0.4 + 0.45 * rnd(i, 20), dir = rnd(i, 24) < 0.5 ? 1 : -1;
-      const u = (rnd(i, 22) + dir * time * (0.015 + 0.02 * rnd(i, 21)) * d + 10) % 1;
-      const x = -40 + u * (W + 80), y = TICKER_H + H * (0.06 + 0.16 * rnd(i, 23)) + Math.sin(time * 0.8 + i) * 6;
+      const u = (((rnd(i, 22) + dir * flyT * (0.015 + 0.02 * rnd(i, 21)) * d) % 1) + 1) % 1; // % keeps the sign
+      const x = -40 + u * (W + 80), y = TICKER_H + H * (0.06 + 0.16 * rnd(i, 23)) + Math.sin(time * 0.8 + i) * 6 + Math.sin(time * 5 + i * 2) * 9 * fear;
       ctx.globalAlpha = 0.45 + 0.55 * d;
       sprite(SNOWY, x, y - hop(gSnowy, i), s * 0.13 * d, Math.PI / 2, i, gSnowy);
     }
@@ -954,16 +954,17 @@
     for (let i = nNight - 1; i >= 0; i--) {
       let a, rx, ry, cy, k, alpha = 1;
       if (i < 10) {
-        a = time * (0.25 + (i % 3) * 0.05) + i * (Math.PI * 2 / Math.min(10, nNight));
+        a = flyT * (0.25 + (i % 3) * 0.05) + i * (Math.PI * 2 / Math.min(10, nNight));
         rx = W * (0.36 + (i % 2) * 0.06); ry = H * (0.16 + (i % 3) * 0.03); cy = H * 0.34; k = s * 0.15;
       } else {
         const d = rnd(i, 1), dir = rnd(i, 4) < 0.5 ? 1 : -1;
-        a = dir * time * (0.12 + 0.2 * rnd(i, 2)) + rnd(i, 3) * 6.28;
+        a = dir * flyT * (0.12 + 0.2 * rnd(i, 2)) + rnd(i, 3) * 6.28;
         rx = W * (0.22 + 0.26 * rnd(i, 5)); ry = H * (0.06 + 0.12 * rnd(i, 6)); cy = H * (0.24 + 0.12 * rnd(i, 7));
         k = s * 0.15 * (0.4 + 0.4 * d); alpha = 0.45 + 0.45 * d;
         if (dir < 0) a = -a;
       }
-      const x = W / 2 + Math.cos(a) * rx, y = cy + Math.sin(a) * ry - hop(gNight, i) * 1.5;
+      const x = W / 2 + Math.cos(a) * rx * (1 + 0.12 * fear) + Math.sin(time * 4.3 + i * 1.7) * 14 * fear;
+      const y = cy + Math.sin(a) * ry * (1 + 0.25 * fear) + Math.sin(time * 5.1 + i * 2.3) * 12 * fear - hop(gNight, i) * 1.5;
       ctx.globalAlpha = alpha;
       sprite(ENEMIES.wisp, x, y, k, a + Math.PI / 2, i, gNight);
     }
@@ -973,15 +974,15 @@
     const hillX = i => i < 4 ? [0.05, 0.95, 0.2, 0.8][i] : rnd(i, 8) < 0.5 ? 0.02 + 0.27 * rnd(i, 9) : 0.71 + 0.27 * rnd(i, 9);
     const nPar = crowd(owned(FLOCK[9]), 3, 12), gPar = glowAmt('parliament');
     for (let i = nPar - 1; i >= 0; i--) {
-      const x = W * (i < 3 ? [0.14, 0.86, 0.25][i] : hillX(i + 7)), k = i < 3 ? 1 : 0.6 + 0.3 * rnd(i, 10);
-      if (gPar) glowBlob(x, gy - 6 * s * 0.3, 14 * s * 0.2 * k, gPar);
-      drawParliament(ctx, x, gy - 4 * s * 0.3 * k - hop(gPar, i), s * 0.2 * k, time + i);
+      const f = flutter(W * (i < 3 ? [0.14, 0.86, 0.25][i] : hillX(i + 7)), i + 40), x = f.x, k = i < 3 ? 1 : 0.6 + 0.3 * rnd(i, 10);
+      if (gPar) glowBlob(x, gy - f.up - 6 * s * 0.3, 14 * s * 0.2 * k, gPar);
+      drawParliament(ctx, x, gy - 4 * s * 0.3 * k - f.up - hop(gPar, i), s * 0.2 * k, time + i);
     }
     const nHorn = crowd(owned(FLOCK[6]), 4, 22), gHorn = glowAmt('horned');
     for (let i = nHorn - 1; i >= 0; i--) {
-      const x = W * hillX(i), k = s * 0.16 * (i < 4 ? 1 : 0.55 + 0.35 * rnd(i, 11));
+      const f = flutter(W * hillX(i), i), x = f.x, k = s * 0.16 * (i < 4 ? 1 : 0.55 + 0.35 * rnd(i, 11));
       ctx.globalAlpha = i < 4 ? 1 : 0.85;
-      sprite(ENEMIES.boss, x, gy - 2 - 12 * k - hop(gHorn, i), k, Math.atan2(owl.y - gy, owl.x - x), i, gHorn);
+      sprite(ENEMIES.boss, x, gy - 2 - 12 * k - f.up - hop(gHorn, i), k, Math.atan2(owl.y - gy, owl.x - x), i, gHorn);
     }
     ctx.globalAlpha = 1;
     // farm things on the ground, one of each kind you own; they grow with how
@@ -1026,19 +1027,33 @@
     drawHunt();
     // owlets waddle along the grass; past ten, more fill in further back,
     // drawn back to front
-    const nOwlet = crowd(owned(FLOCK[0]), 10, 120), gOwl = glowAmt('owlet'), owlets = [];
+    const nOwlet = owletCount(), gOwl = glowAmt('owlet'), owlets = [];
     for (let i = 0; i < nOwlet; i++) {
-      let ph, sp, span, y, k;
-      if (i < 10) { ph = i * 1.9; sp = 0.18; span = W * 0.42; y = gy + (H - gy) * (0.18 + (i % 3) * 0.12); k = s * 0.15; }
-      else {
-        const d = rnd(i, 13);
-        ph = rnd(i, 14) * 6.28; sp = 0.1 + 0.16 * rnd(i, 15); span = W * (0.3 + 0.17 * rnd(i, 16));
-        y = gy + (H - gy) * (0.04 + 0.5 * d); k = s * 0.15 * (0.55 + 0.45 * d);
+      const o = owletBase(i), k = skit[i];
+      o.i = i; o.lift = hop(gOwl, i);
+      if (k) {
+        o.x += k.dx; o.y += k.dy;
+        o.lift += k.lift;
+        if (k.face) o.dir = k.face;
+        if (k.shiver) o.x += Math.sin(time * 55 + i * 2) * 1.2 * k.shiver;
       }
-      owlets.push({ i, x: W / 2 + Math.sin(time * sp + ph) * span, y, k, dir: Math.cos(time * sp + ph) });
+      owlets.push(o);
     }
     owlets.sort((a, b) => a.y - b.y);
-    for (const o of owlets) sprite(ENEMIES.grunt, o.x, o.y - hop(gOwl, o.i), o.k, o.dir > 0 ? 0 : Math.PI, o.i, gOwl);
+    for (const o of owlets) sprite(ENEMIES.grunt, o.x, o.y - o.lift, o.k, o.dir > 0 ? 0 : Math.PI, o.i, gOwl);
+  }
+  // Where owlet i waddles when nothing's bothering it.
+  const owletCount = () => crowd(owned(FLOCK[0]), 10, 120);
+  function owletBase(i) {
+    const gy = groundY(), s = owl.r / 12;
+    let ph, sp, span, y, k;
+    if (i < 10) { ph = i * 1.9; sp = 0.18; span = W * 0.42; y = gy + (H - gy) * (0.18 + (i % 3) * 0.12); k = s * 0.15; }
+    else {
+      const d = rnd(i, 13);
+      ph = rnd(i, 14) * 6.28; sp = 0.1 + 0.16 * rnd(i, 15); span = W * (0.3 + 0.17 * rnd(i, 16));
+      y = gy + (H - gy) * (0.04 + 0.5 * d); k = s * 0.15 * (0.55 + 0.45 * d);
+    }
+    return { x: W / 2 + Math.sin(time * sp + ph) * span, y, k, dir: Math.cos(time * sp + ph) };
   }
   // How many of something to draw: all of the first few, then more slowly.
   const crowd = (n, first, max) => n <= first ? n : Math.min(max, Math.round(first + Math.pow(n - first, 0.62)));
@@ -1076,9 +1091,10 @@
     const gr = ctx.createRadialGradient(owl.x, owl.y, owl.r * 0.5, owl.x, owl.y, owl.r * 2.2);
     gr.addColorStop(0, `rgba(253,224,71,${0.1 + owl.pulse * 0.15})`); gr.addColorStop(1, 'rgba(253,224,71,0)');
     ctx.fillStyle = gr; circle(ctx, owl.x, owl.y, owl.r * 2.2); ctx.fill();
-    // where to look: the pointer, else a golden owl, else idly around
+    // where to look: the pointer, else a barn cat or a golden owl, else idly around
     let tx = pointer.x, ty = pointer.y;
     if (flip) { tx = flip.x; ty = flip.y; }
+    else if (tx === null && cat) { tx = cat.x; ty = cat.y; }
     else if (tx === null && golden) { tx = golden.x; ty = golden.y; }
     const want = tx === null ? Math.sin(time * 0.5) * 1.2 + Math.PI / 2 : Math.atan2(ty - owl.y, tx - owl.x);
     let d = want - owl.look; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -1089,7 +1105,7 @@
     if (owl.blink > 0) owl.blink -= dt;
     const p = owl.pulse;
     ctx.save();
-    ctx.translate(owl.x, owl.y + owl.r * 0.06 * p);
+    ctx.translate(owl.x + tremble(0), owl.y + owl.r * 0.06 * p);
     ctx.scale(s * (1 + 0.1 * p), s * (1 - 0.08 * p));
     drawEnemyShape(ctx, OWL_DEF, 0, 0, owl.look, time * 0.12, 0, OWL_DEF.color);
     if (owl.blink > 0) { // eyelids
@@ -1916,7 +1932,7 @@
     next.farms = old.farms + 1;
     state = next;
     upSet = new Set([...upSet].filter(id => id === 'coin' || id.startsWith('luck')));
-    buff = null; golden = null; scheduleGolden(); streak = 0; cat = null; scaredUntil = 0;
+    buff = null; golden = null; scheduleGolden(); streak = 0; cat = null; scaredUntil = 0; calmFlock();
     arrivals.length = 0; huntMice.length = 0;
     rows.forEach(r => { r.sig = ''; }); upSig = null; projSig = null;
     journal(`Farm ${state.farms + 1}. The flock arrives at dusk carrying ${f.toLocaleString()} golden feathers, and the big owl finds a new stump.`);
@@ -2139,6 +2155,87 @@
       if (c.x < -80 || c.x > W + 80) cat = null;
     }
   }
+  // How the flock takes it. Owlets hop out of a cat's way as it goes by and
+  // wander back once it's past. If it gets there, every owl panics for as long
+  // as the hooting is down: owlets bolt from the cat, then dash about and huddle
+  // shivering, the hill owls flutter up, the ones in the sky fly faster and
+  // wilder, and the choir stops singing. Only for looks.
+  const PANIC_VISIT_SECS = 4; // Cat Country's cats take owls instead of scaring them
+  const skit = []; // per owlet: how far it is from its usual spot, and what it's up to
+  let fear = 0, flyT = 0, panicUntil = 0, fled = null;
+  const tremble = i => fear ? Math.sin(time * 50 + i * 2) * 1.6 * fear : 0;
+  function flutter(x, i) { // a hill owl: a hop as the cat goes by below, up and about in a panic
+    const near = cat ? Math.max(0, 1 - Math.abs(x - cat.x) / (40 * catSize())) : 0;
+    return {
+      x: x + Math.sin(time * 2.1 + i * 2.7) * W * 0.05 * fear,
+      up: near * Math.abs(Math.sin(time * 9 + i)) * 9 * (1 - fear) + fear * H * (0.03 + 0.045 * (1 + Math.sin(time * 2.7 + i * 1.9))),
+    };
+  }
+  function updateFear(dt) {
+    const now = performance.now(), scared = !ending && (scaredOn() || now < panicUntil);
+    fear = scared ? Math.min(1, fear + dt * 5) : Math.max(0, fear - dt * 0.8);
+    flyT += dt * (1 + 2.5 * fear);
+    const n = owletCount(), gy = groundY(), gh = H - gy;
+    skit.length = Math.min(skit.length, n);
+    for (let i = 0; i < n; i++) {
+      const k = skit[i] || (skit[i] = { dx: 0, dy: 0, lift: 0, hopT: 0, near: false, face: 0, shiver: 0, goal: null, wait: 0 });
+      if (!cat && !scared && !k.goal && !k.dx && !k.dy && !k.hopT) continue;
+      const b = owletBase(i);
+      k.shiver = 0;
+      if (scared) {
+        if (!k.goal) { // off it bolts, away from the cat
+          const x = b.x + k.dx, from = fled === null ? W / 2 : fled, side = x < from ? -1 : 1;
+          k.goal = { x: Math.max(W * 0.03, Math.min(W * 0.97, x + side * W * (0.15 + 0.4 * Math.random()))), y: gy + gh * (0.05 + 0.6 * Math.random()) };
+          k.wait = Math.random() * 0.15; k.run = 0.8 + Math.random() * 0.6;
+        }
+        const x = b.x + k.dx, y = b.y + k.dy, gx = k.goal.x - x, gyy = k.goal.y - y, d = Math.hypot(gx, gyy);
+        let nx = x, ny = y;
+        if (k.wait > 0) { k.wait -= dt; k.shiver = 1; }
+        else {
+          const v = Math.min(d, Math.max(150, W * 0.35) * k.run * dt);
+          if (d > 0) { nx += gx / d * v; ny += gyy / d * v; }
+          if (Math.abs(gx) > 1) k.face = Math.sign(gx);
+          if (!k.hopT) k.hopT = 0.34;
+          if (d - v < 2) { // there: huddle a moment, then somewhere else
+            k.wait = 0.3 + Math.random() * 1.1; k.run = 0.6 + Math.random() * 0.6;
+            k.goal = { x: Math.max(W * 0.03, Math.min(W * 0.97, x + (Math.random() - 0.5) * W * 0.6)), y: gy + gh * (0.05 + 0.6 * Math.random()) };
+          }
+        }
+        k.dx = nx - b.x; k.dy = ny - b.y; k.near = false;
+      } else {
+        k.goal = null;
+        // step out of the cat's way: everything inside an oval around it is
+        // squeezed out toward the edge
+        let wx = 0, wy = 0, near = false;
+        if (cat) {
+          const rx = 38 * catSize(), ry = 21 * catSize(), cy = cat.y - 2;
+          let ex = (b.x - cat.x) / rx, ey = (b.y - cy) / ry;
+          const d = Math.hypot(ex, ey);
+          if (d < 1) {
+            near = true;
+            if (Math.abs(ey) < 0.15) ey = i % 2 ? 0.15 : -0.15; // straight ahead: pick a side
+            const l = Math.hypot(ex, ey), to = 0.75 + 0.25 * d;
+            wx = cat.x + ex / l * to * rx - b.x; wy = cy + ey / l * to * ry - b.y;
+          }
+        }
+        if (near && !k.near) {
+          k.hopT = 0.34; k.face = Math.sign(b.x + wx - cat.x) || 1;
+          if (Math.random() < 0.35) feathers(b.x, b.y - 6, 1);
+        }
+        k.near = near;
+        const e = 1 - Math.exp(-dt * (near ? 11 : 1.8));
+        k.dx += (wx - k.dx) * e; k.dy += (wy - k.dy) * e;
+        if (!near) {
+          if (Math.abs(k.dx) < 0.5 && Math.abs(k.dy) < 0.5) k.dx = k.dy = k.face = 0;
+          else if (Math.abs(k.dx) > 6) k.face = -Math.sign(k.dx); // heading home
+          else k.face = 0;
+        }
+      }
+      k.hopT = Math.max(0, k.hopT - dt);
+      k.lift = Math.sin(Math.min(1, k.hopT / 0.34) * Math.PI) * (scared ? 5 : 11);
+    }
+  }
+  function calmFlock() { skit.length = 0; fear = 0; panicUntil = 0; }
   function shooCat() {
     const c = cat, gift = land ? hps() * 6 + 10 : Math.max(100, hps() * 60);
     c.mode = 'flee'; c.dir = -c.dir; c.t = 0;
@@ -2157,7 +2254,8 @@
   function pounce() {
     const c = cat;
     c.mode = 'leave'; c.dir = -c.dir; c.t = 0;
-    if (land) { scareOff(); return; }
+    fled = c.x;
+    if (land) { panicUntil = performance.now() + PANIC_VISIT_SECS * 1000; scareOff(); return; }
     scaredUntil = performance.now() + CAT_SCARE_SECS * 1000;
     state.catRun = 0;
     feathers(W / 2, groundY() + (H - groundY()) * 0.3, 22);
@@ -3097,7 +3195,7 @@
   }
   // Forget what's in the air: used when the farm on screen changes.
   function clearField() {
-    buff = null; golden = null; flip = null; cat = null; ears = 0; scaredUntil = 0; streak = 0; tapLog.length = 0;
+    buff = null; golden = null; flip = null; cat = null; ears = 0; scaredUntil = 0; calmFlock(); streak = 0; tapLog.length = 0;
     arrivals.length = 0; huntMice.length = 0; rateShown = 0;
     scheduleGolden(); nextCat = onLand('cats') ? 10 : 50 + Math.random() * 50;
     rows.forEach(r => { r.sig = ''; }); upSig = null; projSig = null;
@@ -3347,6 +3445,7 @@
     updateHunt(dt);
     updateCat(dt);
     updateEars(dt);
+    updateFear(dt);
     updateEnding(dt);
     updateParty(dt);
     updateEffects(dt);
@@ -3390,5 +3489,5 @@
 
   // for testing in the console
   window.owlclicker = { get state() { return state; }, get golden() { return golden; }, get buff() { return buff; }, get flip() { return flip; }, FLOCK, UPGRADES, hps, clickPower, save, spawnGolden: () => { nextGolden = 0; },
-    get streak() { return streak; }, set streak(v) { streak = v; }, ACH, MPROJ, mps, sfx, get cat() { return cat; }, get ears() { return ears; }, spawnCat: (secs = 0) => { nextCat = secs; lastActive = performance.now(); }, get ending() { return ending; }, get party() { return party; }, startParty, nextNews, checkSky, SKY, updateCoach, buy, buyAllUpgrades, checkMoons, tick, withUpgrade, buyUpgrade, price, has, STRANGE, goVisit, goHome, get land() { return land; }, get mainFarm() { return mainFarm; }, startWager, winChance, casino, get arrivals() { return arrivals; } };
+    get streak() { return streak; }, set streak(v) { streak = v; }, ACH, MPROJ, mps, sfx, get cat() { return cat; }, get ears() { return ears; }, get fear() { return fear; }, skit, spawnCat: (secs = 0) => { nextCat = secs; lastActive = performance.now(); }, get ending() { return ending; }, get party() { return party; }, startParty, nextNews, checkSky, SKY, updateCoach, buy, buyAllUpgrades, checkMoons, tick, withUpgrade, buyUpgrade, price, has, STRANGE, goVisit, goHome, get land() { return land; }, get mainFarm() { return mainFarm; }, startWager, winChance, casino, get arrivals() { return arrivals; } };
 })();
