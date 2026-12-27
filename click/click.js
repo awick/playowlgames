@@ -247,7 +247,7 @@
     catsShooed: 0, endOn: false, ended: false, endHidden: false, creditsSeen: true, lateSeen: false, partied: false,
     coach: 0, stars: [], skySeen: false, miceAll: 0, catRun: 0, catRunBest: 0, goldTimes: [], goldBurstBest: 0, giftBest: 0,
     stormTapsBest: 0, frenzyTapsBest: 0, tapBest: 0, s3Best: 0, allInRun: 0, allInBest: 0, feastFrenzy: false,
-    strange: { lv: {}, best: {}, worn: [], seen: false, visit: null }, hot: 0, hotUntil: 0,
+    strange: { lv: {}, best: {}, worn: [], seen: false, visit: null }, hot: 0, hotUntil: 0, casino: OwlCasino.blank(),
     journal: ['A quiet farm at night. One owl on a stump, and a lot of hooting to do.'] });
   // While you visit a strange farm, `state` is that visit's own little farm and
   // your real one waits in mainFarm (still hooting; see settle). land is the
@@ -278,6 +278,7 @@
     if (!s) return null;
     fromBackup = !main;
     const st = Object.assign(fresh(), s);
+    st.casino = Object.assign(OwlCasino.blank(), st.casino);
     if (s.allTotal === undefined) { st.allTotal = s.total; quietCatchUp = true; }
     if (s.coach === undefined && (s.allTotal || s.total || 0) >= 50) st.coach = 4; // a farm from before the first-steps spotlight
     if (st.farmOn && !st.farms && st.maxMoons <= 9) st.farmOn = false; // it used to unlock at 1B, now 1T
@@ -456,7 +457,10 @@
   achAdd('strange1', 'A strange night', 'Beat a strange farm.', () => beaten() >= 1);
   achAdd('strange5', 'Charmed', 'Win all five charms.', () => STRANGE.every(f => lvBeat(f.id) >= 1));
   achAdd('strange15', 'Stranger than owls', 'Beat every strange farm at every level.', () => STRANGE.every(f => lvBeat(f.id) >= 3));
-  ACH.slice(-3).forEach(a => { a.late = true; });
+  achAdd('casHouse', 'The house always hoots', 'Save the casino from the mole.', () => state.casino.ends.house >= 1);
+  achAdd('casPolice', 'Double feather agent', 'Double-cross the casino.', () => state.casino.ends.police >= 1);
+  achAdd('casBJ', 'Twenty-hoot', 'Be dealt a blackjack.', () => state.casino.naturals >= 1);
+  ACH.slice(-6).forEach(a => { a.late = true; });
   // Partied: the all-achievements party has happened, so its replay button
   // stays even after the late flock adds new achievements. A save that had
   // every achievement before those existed counts too.
@@ -620,6 +624,7 @@
     if (state.ended) m *= 2; // the moon is awake
     m *= skyMult(); // stars lit on the star chart
     m *= hotMult();
+    if (state.casino.ends.house) m *= OwlCasino.HOUSE_X; // your share of the casino
     if (land) m *= LAND_PACE;
     if (idleOn()) m *= charm('nap');
     return m;
@@ -1305,11 +1310,14 @@
   // ---- golden owls ----------------------------------------------------------
   const GOLD_DEF = Object.assign({}, ENEMIES.wisp, { color: '#facc15' });
   function updateGolden(dt) {
-    if (document.querySelector('.og-dlg[open]')) return; // waits while the ? help is open
+    if (document.querySelector('.og-dlg[open]') || casino.isOpen()) return; // waits while the ? help or the casino is open
     if (!golden) {
+      const sent = !mainFarm && !goldSecond && state.casino.owls > 0; // bought with casino chips
+      if (sent) nextGolden = Math.min(nextGolden, 0.7);
       nextGolden -= dt;
       if (nextGolden <= 0 && W > 0 && !ending) {
         const dir = Math.random() < 0.5 ? 1 : -1, life = 13 * (has('gold1') ? 2 : 1);
+        if (sent) state.casino.owls--;
         sfx.goldenAppear();
         golden = { second: goldSecond, dir, t: 0, life, x0: dir > 0 ? -40 : W + 40, y0: H * (0.2 + Math.random() * 0.3), x: 0, y: 0 };
         goldSecond = false;
@@ -1360,8 +1368,9 @@
       floatText(g.x, g.y - 20, `+${fmt(gift)}`, '#fde047', 22);
       toast(`Golden owl! <b>+${fmt(gift)}</b> hoots`);
     } else if (roll < 0.9) {
-      buff = { kind: 'frenzy', taps: 0, mult: 7, until: performance.now() + 77000 * longer, label: 'Hoot frenzy: ×7 hoots' };
-      toast(`Golden owl! <b>Hoot frenzy</b>: ×7 hoots per second for ${Math.round(77 * longer)} seconds` + autoFeast('frenzy'));
+      const fx = state.casino.ends.police ? OwlCasino.POLICE_FRENZY : 7;
+      buff = { kind: 'frenzy', taps: 0, mult: fx, until: performance.now() + 77000 * longer, label: `Hoot frenzy: ×${fx} hoots` };
+      toast(`Golden owl! <b>Hoot frenzy</b>: ×${fx} hoots per second for ${Math.round(77 * longer)} seconds` + autoFeast('frenzy'));
     } else {
       buff = { kind: 'storm', taps: 0, mult: 77, until: performance.now() + 13000 * longer, label: 'Tap storm: ×77 per tap' };
       toast(`Golden owl! <b>Tap storm</b>: every tap hoots ×77 for ${Math.round(13 * longer)} seconds` + autoFeast('storm'));
@@ -1902,7 +1911,7 @@
     for (const k of ['allTotal', 'clickTotal', 'clicks', 'golden', 'buyN', 'started', 'wagerPct', 'wagers', 'wagersWon', 'wagerNet', 'wagerBest',
       'wagerBestStreak', 'wagerLast', 'ach', 'journal', 'bestStreak', 'huntOn', 'farmOn', 'maxMoons',
       'catsShooed', 'endOn', 'ended', 'endHidden', 'creditsSeen', 'lateSeen', 'partied', 'coach', 'stars', 'skySeen', 'miceAll', 'catRun',
-      'catRunBest', 'goldTimes', 'goldBurstBest', 'giftBest', 'stormTapsBest', 'frenzyTapsBest', 'tapBest', 's3Best', 'allInRun', 'allInBest', 'feastFrenzy', 'strange', 'hot', 'hotUntil']) next[k] = old[k];
+      'catRunBest', 'goldTimes', 'goldBurstBest', 'giftBest', 'stormTapsBest', 'frenzyTapsBest', 'tapBest', 's3Best', 'allInRun', 'allInBest', 'feastFrenzy', 'strange', 'hot', 'hotUntil', 'casino']) next[k] = old[k];
     next.feathers = f;
     next.farms = old.farms + 1;
     state = next;
@@ -1981,6 +1990,10 @@
     [() => nOwn('choir') >= 1, 'Moon Choir tops the charts. The charts are also owls.'],
     [() => state.strange.seen, 'Strange farm seeks owl. Must bring own stump.'],
     [() => state.strange.worn.length >= 1, 'Owl seen wearing charm. Fashion world takes note.'],
+    [() => state.casino.seen, 'The Velvet Owl casino opens. Dress code: feathers.'],
+    [() => state.casino.seen, 'Casino staff deny having a mole. The one with the muddy feet denies it loudest.'],
+    [() => state.casino.ends.house > 0, 'Mole returns underground. Describes surface as "too bright, but good snacks".'],
+    [() => state.casino.ends.police > 0, "World's smallest handcuffs go on display at the town museum."],
     [() => onLand('quiet'), 'Quiet Farm noise complaint: "There is some."'],
     [() => onLand('owlets'), 'Owlets insist they were "just resting their eyes".'],
     [() => onLand('night'), 'Sun announces it will be early today. Will not say why.'],
@@ -2071,7 +2084,7 @@
   let cat = null, nextCat = 50 + Math.random() * 50, lastActive = -1e9, scaredUntil = 0;
   const scaredOn = () => performance.now() < scaredUntil;
   const playing = () => !document.hidden && (performance.now() - lastActive) / 1000 < CAT_ACTIVE_SECS;
-  const modalOpen = () => !!document.querySelector('.og-dlg[open]') || !!infoFor || latelyOpen() || !$('#stats').classList.contains('hidden') || !$('#credits').classList.contains('hidden') || !$('#chart').classList.contains('hidden') || !$('#strange').classList.contains('hidden') || !$('#visitDone').classList.contains('hidden');
+  const modalOpen = () => !!document.querySelector('.og-dlg[open]') || !!infoFor || latelyOpen() || !$('#stats').classList.contains('hidden') || !$('#credits').classList.contains('hidden') || !$('#chart').classList.contains('hidden') || !$('#strange').classList.contains('hidden') || !$('#visitDone').classList.contains('hidden') || !$('#casino').classList.contains('hidden');
   const catSize = () => Math.max(1.2, owl.r / 42);
   function updateCat(dt) {
     if (!cat) {
@@ -2826,6 +2839,7 @@
   function loadFarm(s, msg = 'Farm loaded.') {
     mainFarm = null; mainUps = null; land = null; buff = null; flip = null; cat = null;
     state = Object.assign(fresh(), s); upSet = new Set(state.ups);
+    state.casino = Object.assign(OwlCasino.blank(), state.casino);
     if (s.allTotal === undefined) state.allTotal = state.total;
     if (state.wagers > 0) upSet.add('coin');
     checkMoons(true); checkAch(true); fixBuyN();
@@ -3191,6 +3205,35 @@
   });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if (cardOpen('#strange')) showStrange(false); if (cardOpen('#visitDone')) closeDone(); } });
 
+  // ---- the casino: see casino.js ----------------------------------------------------------
+  // It opens at 200,000 golden feathers, after the strange farms have said hello.
+  const CASINO_AT = 2e5;
+  const casino = OwlCasino.create({
+    get: () => state.casino, save, sfx,
+    closed: () => { shopDirty = true; save(); },
+    won(side, mole) {
+      const first = state.casino.ends[side] === 1;
+      journal(side === 'house' ? `${mole} of the Velvet Owl turned out to be a mole. A real one. You sent it back underground and saved the casino.`
+        : `${mole} of the Velvet Owl turned out to be a mole. A real one. You kept Madame Plume busy while it dug up to her safe.`);
+      sfx.fanfare(); if (first) glowT.all = time + GLOW_SECS;
+      save();
+    },
+  });
+  function updateCasino() {
+    if (mainFarm || state.casino.seen || !state.strange.seen || state.feathers < CASINO_AT || ending || flip || party || !state.creditsSeen || modalOpen()) return;
+    state.casino.seen = true;
+    shopDirty = true;
+    journal('A velvet envelope arrives by owl: an invitation to a casino in town. The envelope has mud on it.');
+    toast('<b>The Velvet Owl casino is open.</b> Three tables, one mole, and a side to choose.', 9000);
+    save();
+  }
+  function refreshCasino() {
+    const show = !land && state.casino.seen;
+    $('#casinoBox').classList.toggle('hidden', !show);
+    if (show) setText($('#casinoChips'), `${Math.floor(state.casino.chips).toLocaleString()} chips`);
+  }
+  $('#btnCasino').onclick = () => { if (!mainFarm && !flip) casino.open(); };
+
   // ---- first steps: a spotlight for new players ---------------------------------------------
   // Tap the owl, buy an owlet, get a few owls, buy an upgrade. Each step lights up
   // what to press (dimming the rest, but everything still works) with a bubble
@@ -3270,6 +3313,7 @@
     updateLate();
     updateSkyIntro();
     updateStrange(dt);
+    updateCasino();
     updateSky(dt);
     updateStreak(dt);
     updateArrivals(dt);
@@ -3307,7 +3351,7 @@
       checkMoons(false);
       achCheckT -= 1;
       if (achCheckT <= 0) { achCheckT = 5; checkAch(false); checkSky(false); }
-      refreshShop(); refreshWager(); refreshCounter(); refreshSkyBox(); refreshStrange(); updateCoach();
+      refreshShop(); refreshWager(); refreshCounter(); refreshSkyBox(); refreshStrange(); refreshCasino(); updateCoach();
       if (chartOpen()) renderChart();
     }
     titleT -= real;
@@ -3317,5 +3361,5 @@
 
   // for testing in the console
   window.owlclicker = { get state() { return state; }, get golden() { return golden; }, get buff() { return buff; }, get flip() { return flip; }, FLOCK, UPGRADES, hps, clickPower, save, spawnGolden: () => { nextGolden = 0; },
-    get streak() { return streak; }, set streak(v) { streak = v; }, ACH, MPROJ, mps, sfx, get cat() { return cat; }, spawnCat: () => { nextCat = 0; lastActive = performance.now(); }, get ending() { return ending; }, get party() { return party; }, startParty, nextNews, checkSky, SKY, updateCoach, buy, buyAllUpgrades, checkMoons, tick, withUpgrade, buyUpgrade, price, has, STRANGE, goVisit, goHome, get land() { return land; }, get mainFarm() { return mainFarm; }, startWager, winChance, get arrivals() { return arrivals; } };
+    get streak() { return streak; }, set streak(v) { streak = v; }, ACH, MPROJ, mps, sfx, get cat() { return cat; }, spawnCat: () => { nextCat = 0; lastActive = performance.now(); }, get ending() { return ending; }, get party() { return party; }, startParty, nextNews, checkSky, SKY, updateCoach, buy, buyAllUpgrades, checkMoons, tick, withUpgrade, buyUpgrade, price, has, STRANGE, goVisit, goHome, get land() { return land; }, get mainFarm() { return mainFarm; }, startWager, winChance, casino, get arrivals() { return arrivals; } };
 })();

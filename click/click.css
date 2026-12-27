@@ -565,6 +565,133 @@ body.ending .ticker { pointer-events: none; }
 .buff.late { --tint: rgba(251, 113, 133, 0.2); border-color: rgba(251, 113, 133, 0.7); color: #fecdd3; }
 .buff.hot { --tint: rgba(249, 115, 22, 0.2); border-color: rgba(249, 115, 22, 0.7); color: #fed7aa; }
 
+/* ---- the casino ---- */
+.cas-card {
+  position: relative; display: flex; flex-direction: column; overflow: hidden; padding: 0;
+  width: min(560px, 100%); height: min(640px, 100%); max-height: 100%;
+  background: linear-gradient(170deg, #2a1033, #160a1f 60%); border-color: rgba(250, 204, 21, 0.45);
+}
+#casino { padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+.cas-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 16px; border-bottom: 1px solid rgba(250, 204, 21, 0.25); }
+.cas-head h2 { flex: 1; margin: 0; color: var(--gold); }
+.cas-chips { font-size: 16px; font-variant-numeric: tabular-nums; }
+.cas-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px; overflow-y: auto; }
+.cas-body button { cursor: pointer; touch-action: manipulation; }
+.cas-body button:disabled { cursor: default; }
+.cas-tabs, .cas-bets { flex: none; border-color: rgba(250, 204, 21, 0.3); }
+.cas-tabs button, .cas-bets button { flex: 1; padding: 9px 4px; font-size: 13.5px; color: #d6c7e6; white-space: nowrap; }
+.cas-tabs button.active, .cas-bets button.active { background: rgba(250, 204, 21, 0.18); color: var(--gold); }
+.cas-tabs button:disabled, .cas-bets button:disabled { opacity: 0.45; }
+.cas-obj { flex: none; min-height: 46px; display: grid; align-content: center; gap: 2px; text-align: center; font-size: 14px; }
+.cas-obj p { margin: 0; }
+.cas-obj .cas-row { margin: 0; }
+.cas-goal { display: flex; justify-content: center; gap: 18px; color: #d6c7e6; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cas-goal .ok { color: #86efac; }
+.cas-goal i { font-style: normal; filter: brightness(2.6); }
+.cas-go { width: 100%; padding: 11px; border-radius: 10px; background: var(--gold); border: 0; color: #422006; font-weight: 800; font-size: 15px; }
+.cas-row { display: flex; gap: 8px; margin-top: 8px; }
+.cas-row button {
+  flex: 1; min-height: 46px; padding: 8px 10px; border-radius: 10px; font-weight: 700; font-size: 15px;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.22);
+}
+.cas-row button small { color: var(--gold); font-size: 13px; margin-left: 4px; }
+.cas-row button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.cas-row button:disabled { opacity: 0.4; }
+.cas-table { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.cas-felt {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  padding: 8px; border-radius: 14px; background: radial-gradient(circle at 50% 35%, #14653f, #0b3d28); border: 2px solid #6b4a1e;
+}
+.cas-ctl { flex: none; min-height: 108px; padding-top: 8px; display: flex; flex-direction: column; justify-content: flex-end; }
+.cas-ctl .cas-row:first-child { margin-top: 0; }
+.cas-msg { margin: 0; min-height: 22px; text-align: center; font-size: 15px; }
+.cas-msg.win b { color: var(--gold); }
+.cas-msg.lose { color: #fecdd3; }
+.reels { display: flex; justify-content: center; gap: 10px; }
+.reel {
+  position: relative; width: 112px; height: 126px; display: grid; place-items: center; border-radius: 12px;
+  background: linear-gradient(#cbd5e1, #fff 30%, #fff 70%, #cbd5e1); border: 3px solid #ca8a04; font-size: 66px; line-height: 1;
+}
+.reel.rolling span { filter: blur(1.5px); transform: translateY(3px); }
+.paw { position: absolute; inset: -6px; padding: 0; border: 0; background: none; }
+.paw svg { position: absolute; left: 4%; bottom: -12px; width: 92%; animation: paw-up 0.25s ease-out; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5)); }
+@keyframes paw-up { from { transform: translateY(60%); opacity: 0; } }
+.pays { align-self: center; margin: 8px 0 4px; border-collapse: collapse; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.pays td { padding: 1px 9px; }
+.hand { display: flex; justify-content: center; gap: 8px; }
+.hand.many { gap: 0; }
+.hand.many .pc + .pc { margin-left: -16px; }
+.pc {
+  position: relative; flex: none; width: 58px; height: 80px; padding: 0; display: grid; place-content: center; justify-items: center; border-radius: 8px;
+  background: #fffdf5; border: 1px solid #94a3b8; color: #111827; line-height: 1; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.pc b { font-size: 25px; }
+.pc span { font-size: 25px; margin-top: 3px; }
+.pc.red { color: #c81e3a; }
+.pc.back { background: #6d28d9; }
+.pc.back i { position: absolute; inset: 5px; border-radius: 5px; border: 1px solid rgba(253, 230, 138, 0.6); background: repeating-linear-gradient(45deg, rgba(253, 230, 138, 0.22) 0 4px, transparent 4px 9px); }
+.pc.back em { position: absolute; right: 8px; bottom: 9px; font-size: 21px; font-style: normal; transform: rotate(18deg); filter: sepia(1) saturate(2.5) brightness(0.55); }
+.pc.gap { background: rgba(255, 255, 255, 0.05); border: 1px dashed rgba(255, 255, 255, 0.35); box-shadow: none; }
+.pc.new { animation: card-in 0.22s ease-out; }
+@keyframes card-in { from { transform: translate(26px, -16px) rotate(8deg); opacity: 0; } }
+.hl .pc { width: 88px; height: 122px; }
+.hl .pc b, .hl .pc span { font-size: 38px; }
+.hl .pc.back em { font-size: 28px; right: 11px; bottom: 13px; }
+.hl .hand { gap: 16px; }
+.cas-pot { margin: 12px 0 0; text-align: center; font-size: 16px; }
+.cas-pot b { color: var(--gold); font-size: 20px; }
+.cas-who { margin: 4px 0; text-align: center; font-size: 14px; }
+.cas-who b { display: inline-block; min-width: 1.5em; font-size: 16px; }
+.cas-score { display: flex; align-items: center; justify-content: space-between; margin: 0 6px 4px; font-size: 14px; }
+.cas-score b { color: var(--gold); font-size: 20px; }
+.cas-staff { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.cas-clues { display: flex; gap: 6px; margin: 0 0 8px; }
+.cas-clues span { flex: 1; padding: 6px 4px; border-radius: 8px; text-align: center; font-size: 13.5px; color: #d6c7e6; border: 1px dashed rgba(255, 255, 255, 0.25); }
+.cas-clues .known { border: 1px solid rgba(250, 204, 21, 0.5); background: rgba(250, 204, 21, 0.1); }
+.cas-clues .known b { color: var(--gold); }
+.cas-faces { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cas-faces button { position: relative; min-height: 104px; padding: 6px 2px; display: grid; place-content: center; justify-items: center; border-radius: 12px; line-height: 1.2; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); }
+.cas-faces canvas { width: 88px; height: 88px; }
+.cas-faces small { color: #d6c7e6; font-size: 12.5px; }
+.cas-faces .chosen { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); background: rgba(250, 204, 21, 0.14); }
+.cas-faces .crossed canvas, .cas-faces .crossed b, .cas-faces .crossed small { opacity: 0.35; }
+.cas-faces .crossed::after { content: ''; position: absolute; inset: 0; border-radius: 12px; background: linear-gradient(to top right, transparent calc(50% - 1.5px), rgba(251, 113, 133, 0.75) 50%, transparent calc(50% + 1.5px)); }
+.cas-note { flex: none; margin: 8px 0 0; min-height: 40px; display: grid; place-items: center; text-align: center; font-size: 14px; }
+.cas-scene { margin: auto 0; text-align: center; font-size: 16px; line-height: 1.45; }
+.cas-scene canvas { width: 132px; height: 132px; }
+.cas-scene h3 { margin: 4px 0 6px; font-size: 19px; color: var(--gold); }
+.cas-scene p { max-width: 440px; margin: 0 auto 14px; }
+.cas-mark { font-size: 60px; line-height: 1.2; filter: brightness(2.6); }
+.cas-scene .cas-row { max-width: 440px; margin: 0 auto; }
+#casino.raid .cas-card { animation: raid 1.2s ease-in-out 5; }
+@keyframes raid { 0%, 100% { box-shadow: 0 0 60px 12px rgba(59, 130, 246, 0.8); } 50% { box-shadow: 0 0 60px 12px rgba(239, 68, 68, 0.8); } }
+@media (prefers-reduced-motion: reduce) { #casino.raid .cas-card, .pc.new, .paw svg { animation: none; } }
+@media (max-width: 420px) { .reel { width: 96px; height: 108px; font-size: 56px; } .pays td { padding: 1px 7px; } .cas-body { padding: 8px 10px 10px; } .cas-tabs button { font-size: 12.5px; padding: 9px 2px; } }
+/* phones held sideways: the buttons go beside the table */
+@media (max-height: 480px) and (orientation: landscape) {
+  .cas-card { width: 100%; }
+  .cas-head { padding: 3px 8px 3px 14px; }
+  .cas-table { flex-direction: row; gap: 12px; }
+  .cas-felt { flex: 1.5; padding: 4px; gap: 3px; }
+  .cas-ctl { flex: 1; padding: 0; }
+  .cas-obj { min-height: 40px; }
+  .reel { width: 84px; height: 78px; font-size: 44px; }
+  .pays { margin: 0; font-size: 13px; }
+  .pc { width: 42px; height: 54px; }
+  .pc b, .pc span { font-size: 18px; margin: 0; }
+  .hl .pc { width: 62px; height: 84px; }
+  .hl .pc b, .hl .pc span { font-size: 26px; }
+  .cas-pot, .cas-who { margin: 1px 0; }
+  .cas-faces { grid-template-columns: repeat(6, 1fr); }
+  .cas-faces button { min-height: 0; }
+  .cas-faces canvas { width: 58px; height: 58px; }
+  .cas-scene { display: grid; grid-template-columns: 132px minmax(0, 1fr); column-gap: 18px; text-align: left; font-size: 15px; line-height: 1.35; }
+  .cas-scene canvas, .cas-mark { grid-row: 1 / 4; align-self: center; justify-self: center; }
+  .cas-scene h3 { margin: 0 0 4px; }
+  .cas-scene p { max-width: none; margin: 0 0 8px; }
+  .cas-scene .cas-row { max-width: none; width: 100%; margin: 0; }
+}
+
 /* ---- first steps: a spotlight and a bubble ---- */
 .coach { position: fixed; inset: 0; z-index: 8; pointer-events: none; }
 .coach-spot {

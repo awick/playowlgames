@@ -33,7 +33,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../defense/og.css?v=4">
-<link rel="stylesheet" href="click.css?v=19">
+<link rel="stylesheet" href="click.css?v=20">
 </head>
 <body>
 <div id="app">
@@ -87,6 +87,10 @@
       <div class="flock-head"><h2>Strange farms</h2><span id="strangeCount" class="sky-count small"></span></div>
       <div id="wornRow" class="worn-row"></div>
       <button id="btnStrange" class="sky-btn">Visit a strange farm</button>
+    </section>
+    <section id="casinoBox" class="hidden">
+      <div class="flock-head"><h2>The Velvet Owl</h2><span id="casinoChips" class="sky-count small"></span></div>
+      <button id="btnCasino" class="sky-btn">Go to the casino</button>
     </section>
     <section id="endBox" class="hidden">
       <h2>The Great Hoot</h2>
@@ -236,6 +240,18 @@
     <div class="row"><button id="doneAgain"></button><button id="doneClose" class="primary">Back to the owl</button></div>
   </div>
 </div>
+<div id="casino" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="casTitle">
+  <div class="card cas-card">
+    <div class="cas-head">
+      <h2 id="casTitle">The Velvet Owl</h2>
+      <b id="casChips" class="cas-chips"></b>
+      <button id="casX" class="close-x" aria-label="Back to the owl">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="casBody" class="cas-body"></div>
+  </div>
+</div>
 <div id="coach" class="coach hidden">
   <div class="coach-spot"></div>
   <div class="coach-bubble" role="status"><span id="coachText"></span><button id="coachSkip" class="link-btn">Skip the tips</button></div>
@@ -278,13 +294,17 @@
   <p>From your second farm, a barn cat sometimes creeps toward the owlets. Tap it to shoo it off for a minute's worth of hoots. If it gets there, hooting is halved for 20 seconds.</p>
   <h3>Strange farms</h3>
   <p>With 100,000 golden feathers and the moon awake, you can visit five strange farms. Each visit starts from nothing, has an odd rule and a goal, and waits if you close the game. Your own farm keeps hooting the whole time. Beat a farm to win its charm, then beat harder levels to make the charm stronger. You can wear three charms at once, and change them whenever you like.</p>
+  <h3>The casino</h3>
+  <p>With 200,000 golden feathers, the Velvet Owl opens. You play with its own chips, so your hoots are safe, and it gives you more if you run out. A mole on the staff is rigging the tables. Catch it at each table to get a clue, give the clue to Madame Plume or to the police, then pick a side and play one big game. Each ending has its own reward, and you can play the story again for the other one.</p>
+  <p><b>Night Reels:</b> two or three alike pay. <b>High-Low:</b> call the next card, and take the pot whenever you like. Aces are high, and the same card again costs nothing. <b>Blackjack:</b> get closer to 21 than the dealer without going over. The dealer stops at 17, a blackjack pays 3 to 2, and there are no splits. In the big game a blackjack or a double is worth 2 points.</p>
   <h3>The menu</h3>
   <p>The ≡ button has your achievements (each +1% hoots), the farm journal, and a save code for moving your farm to another device.</p>
   <p>On a computer, M mutes.</p>
 </template>
 <script src="../defense/js/data.js?v=41"></script>
 <script src="../defense/js/render.js?v=41"></script>
-<script src="click.js?v=35"></script>
+<script src="casino.js?v=1"></script>
+<script src="click.js?v=36"></script>
 <script src="../defense/js/inapp.js?v=1"></script>
 <script src="../defense/js/og.js?v=3"></script>
 </body>
