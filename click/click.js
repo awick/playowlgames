@@ -395,9 +395,19 @@
     { id: 'm6', name: 'Dinner bell', cost: 750, bell: true, desc: 'Golden owls can ring for a feast by themselves: tick tap storm or frenzy under Hunting.', story: 'A small brass bell hangs in the barn. The owls hear it from three fields away.' },
     { id: 'm4', name: 'Night school', cost: 1500, drain: 0.5, desc: 'Tap streaks drain half as fast.', story: 'The big owl practises every night. Its hoots come quicker now.' },
     { id: 'm5', name: 'The Great Feast', cost: 5000, mult: 3, desc: 'All hoots ×3.', story: 'They will sing of this feast for generations. Loudly. At three in the morning.' },
+    { id: 'm7', name: 'Second helpings', cost: 10000, feastX: 2, desc: 'Feasts last twice as long.', story: 'Nobody asked for seconds. Everybody took them.' },
+    { id: 'm8', name: 'Packed lunches', cost: 20000, lunch: 0.5, desc: 'Owls out hunting hoot too, half as loud.', story: 'Each hunter gets a small paper bag. They hoot with their beaks full.' },
+    { id: 'm9', name: 'Carrot soup', cost: 35000, miceX: 3, desc: 'Mice come in three times as fast.', story: 'Good for the eyes. The mice find out too late.' },
+    { id: 'm10', name: 'A bigger pantry', cost: 60000, mult: 2, desc: 'All hoots ×2.', story: 'Shelves all the way up to the rafters. The ladder needs a ladder.' },
+    { id: 'm11', name: 'Hot cocoa', cost: 100000, tapX: 5, desc: 'Every tap hoots ×5.', story: "For the big owl's throat. Two marshmallows, or it sulks." },
+    { id: 'm12', name: "Grandma Owl's cookbook", cost: 160000, thrift: 1.3, desc: 'Feasts go up in price more slowly.', story: 'One pot feeds the whole barn. The secret is gravy.' },
+    { id: 'm13', name: 'Harvest supper', cost: 250000, mult: 3, desc: 'All hoots ×3.', story: 'Every farm in the valley brings a dish. Every dish is mouse.' },
+    { id: 'm14', name: 'The hundredth course', cost: 400000, mult: 5, desc: 'All hoots ×5.', story: 'It is a very small mint. The whole flock hoots for joy, then has a lie down.' },
   ];
+  // What the projects you've bought come to, for one kind of effect.
+  const mprojX = key => MPROJ.reduce((a, m) => m[key] && hasM(m.id) ? a * m[key] : a, 1);
   const FEAST_X = 3; // for feastSecs() seconds (longer with the Mouser)
-  const feastCost = () => Math.ceil(20 * Math.pow(1.6, state.feasts));
+  const feastCost = () => Math.ceil(20 * Math.pow(hasM('m12') ? 1.3 : 1.6, state.feasts));
 
   // ---- a new farm: golden feathers ----------------------------------------------
   // Feathers come from every hoot on every farm (10 at 1T, 20 at 8T, 100 at
@@ -446,7 +456,7 @@
   [[3, 'Moonstruck'], [6, 'Over the moon'], [9, 'Moon dance'], [12, 'Lunatic']]
     .forEach(([n, name]) => achAdd(`moon${n}`, name, `See ${n} full moons on one farm.`, () => state.moons >= n));
   achAdd('mice1', 'Dinner time', 'Spend mice on something.', () => state.mproj.length >= 1 || state.feasts >= 1);
-  achAdd('miceall', 'Well fed', 'Buy every mouse project on one farm.', () => state.mproj.length >= MPROJ.length);
+  achAdd('miceall', 'Well fed', 'Buy seven mouse projects on one farm.', () => state.mproj.length >= 7);
   achAdd('feast10', 'Feast mode', 'Hold 10 feasts on one farm.', () => state.feasts >= 10);
   achAdd('u25', 'Tinkerer', 'Own 25 upgrades at once.', () => upSet.size >= 25);
   achAdd('u50', 'Fully upgraded', 'Own 50 upgrades at once.', () => upSet.size >= 50);
@@ -462,7 +472,8 @@
   achAdd('casHouse', 'The house always hoots', 'Save the casino from the mole.', () => state.casino.ends.house >= 1);
   achAdd('casPolice', 'Double feather agent', 'Double-cross the casino.', () => state.casino.ends.police >= 1);
   achAdd('casBJ', 'Twenty-hoot', 'Be dealt a blackjack.', () => state.casino.naturals >= 1);
-  ACH.slice(-6).forEach(a => { a.late = true; });
+  achAdd('mice15', 'Fifteen courses', 'Buy every mouse project on one farm.', () => MPROJ.every(m => hasM(m.id)));
+  ACH.slice(-7).forEach(a => { a.late = true; });
   // Partied: the all-achievements party has happened, so its replay button
   // stays even after the late flock adds new achievements. A save that had
   // every achievement before those existed counts too.
@@ -529,7 +540,7 @@
   const perk = id => skyDone(SKY.find(k => k.id === id));
   const allLit = () => state.stars.length >= STARS_ALL;
   const skyMult = () => Math.pow(STAR_X, state.stars.length) * (allLit() ? SKY_ALL_X : 1);
-  const feastSecs = () => perk('mouser') ? 120 : 60;
+  const feastSecs = () => (perk('mouser') ? 120 : 60) * mprojX('feastX');
   const moonBonus = () => perk('wander') ? 0.1 : 0.05;
   const starShare = s => s.flag ? (s.cur() ? 1 : 0) : Math.max(0, Math.min(1, s.cur() / s.need));
   function starNums(s) {
@@ -621,7 +632,7 @@
   // Everything that multiplies all hoots: feathers, moons, achievements, mice.
   function globalMult() {
     let m = (1 + FEATHER_BONUS * state.feathers) * (1 + moonBonus() * state.moons) * (1 + ACH_BONUS * state.ach.length);
-    for (const q of MPROJ) if (q.mult && hasM(q.id)) m *= q.mult;
+    m *= mprojX('mult');
     if (feastOn()) m *= FEAST_X;
     if (state.ended) m *= 2; // the moon is awake
     m *= skyMult(); // stars lit on the star chart
@@ -631,10 +642,12 @@
     if (idleOn()) m *= charm('nap');
     return m;
   }
-  const huntKeep = () => state.huntOn ? 1 - state.huntPct : 1; // the share still hooting
+  // the share still hooting (with Packed lunches the hunters count for half)
+  const huntLoss = () => state.huntOn ? state.huntPct * mprojX('lunch') : 0;
+  const huntKeep = () => 1 - huntLoss();
   const eachHps = p => p.hps * prodMult(p) * globalMult() * huntKeep();
   const baseHps = () => FLOCK.reduce((a, p) => a + owned(p) * eachHps(p), 0);
-  const mps = () => state.huntOn ? state.huntPct * (0.5 + 0.1 * Math.sqrt(totalOwned())) * (hasM('m2') ? 2 : 1) * (perk('mouser') ? 3 : 1) : 0;
+  const mps = () => state.huntOn ? state.huntPct * (0.5 + 0.1 * Math.sqrt(totalOwned())) * mprojX('miceX') * (perk('mouser') ? 3 : 1) : 0;
   let buff = null; // { kind: 'frenzy' | 'storm', until: ms, mult }
   const buffOn = k => buff && buff.kind === k && performance.now() < buff.until;
   const hps = () => onLand('quiet') ? 0 : baseHps() * (buffOn('frenzy') ? buff.mult : 1) * (scaredOn() ? 0.5 : 1) * awakeX();
@@ -646,7 +659,7 @@
     let c = 1, pct = 0;
     for (const u of UPGRADES) if (u.art === 'click' && has(u.id)) { if (u.x2) c *= 2; pct += u.pct; }
     c = c * globalMult() + (onLand('quiet') ? baseHps() * QUIET_TAP : hps() * pct);
-    c *= streakMult(s) * (charm('voice') || 1);
+    c *= streakMult(s) * (charm('voice') || 1) * mprojX('tapX');
     if (buffOn('storm')) c *= buff.mult;
     return c;
   }
@@ -1770,8 +1783,8 @@
     document.querySelectorAll('#huntPct button').forEach(b => b.classList.toggle('active', Number(b.dataset.p) === state.huntPct));
     const pc = Math.round(state.huntPct * 100);
     setText($('#huntText'), pc
-      ? `${pc}% of the flock is hunting: −${pc}% hoots, +${fmt(mps(), true)} mice per second.`
-      : "Send some of the flock hunting. Hunters don't hoot, but mice buy things hoots can't.");
+      ? `${pc}% of the flock is hunting: −${pct(huntLoss())} hoots, +${fmt(mps(), true)} mice per second.`
+      : `Send some of the flock hunting. Hunters ${hasM('m8') ? 'only hoot half as loud' : "don't hoot"}, but mice buy things hoots can't.`);
     // a feast first (it's the one you come back to), then the next three mouse projects
     const next = MPROJ.filter(m => !hasM(m.id)).slice(0, 3);
     const sig = next.map(m => m.id).join(',');
