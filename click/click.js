@@ -228,14 +228,16 @@
     { id: 'coin', name: 'Lucky Coin', cost: 1000, art: 'coin', desc: "Unlocks the Owl's wager: stake your hoots on a coin flip.", unlocked: () => state.total >= 500 && !mainFarm },
   );
   // Lucky Talon: each level tips the coin 0.25 points toward the owl's face,
-  // up to 55%. Each costs 2.5x the last, and only the next one is offered.
-  const LUCK_STEP = 0.0025, LUCK_LEVELS = 20;
+  // up to 60%. Each costs 2.5x the last, and only the next one is offered. The
+  // steps are bigger on the Coin Farm, so only the first 20 are sold there.
+  const LUCK_STEP = 0.0025, LUCK_LEVELS = 40, LUCK_LAND = 20;
+  const luckMax = () => onLand('coin') ? LUCK_LAND : LUCK_LEVELS;
   const luckStep = () => onLand('coin') ? 0.01 : LUCK_STEP;
   const pct = x => `${(x * 100).toFixed(2).replace(/\.?0+$/, '')}%`;
   for (let i = 0; i < LUCK_LEVELS; i++) UPGRADES.push({
     id: `luck${i}`, name: `Lucky Talon ${i + 1}`, cost: 1e4 * Math.pow(2.5, i), art: 'luck',
     get desc() { const o = 0.5 + landOdds(), st = luckStep(); return `Owl-face odds ${pct(o + st * i)} → ${pct(o + st * (i + 1))}.`; },
-    unlocked: () => has('coin') && (i === 0 || has(`luck${i - 1}`)),
+    unlocked: () => has('coin') && i < luckMax() && (i === 0 || has(`luck${i - 1}`)),
   });
 
   // ---- state and saving ---------------------------------------------------
@@ -491,7 +493,7 @@
         { id: 'g4', desc: 'Catch 1,000 golden owls.', cur: () => state.golden, need: 1000 },
         { id: 'g5', desc: 'Get a gift of 1Sp hoots from one golden owl.', cur: () => state.giftBest, need: 1e24, big: true },
       ] },
-    { id: 'coin', name: 'The Coin', perk: "Owl-face odds go up 5 points, to 60%.",
+    { id: 'coin', name: 'The Coin', perk: "Owl-face odds go up 5 points, to as much as 65%.",
       at: [0.79, 0.3], pts: [[0.5, 0], [0.95, 0.3], [0.8, 0.9], [0.2, 0.9], [0.05, 0.3]], lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]],
       stars: [
         { id: 'w1', desc: 'Flip the coin 500 times.', cur: () => state.wagers, need: 500 },
@@ -1419,7 +1421,7 @@
   // Stake some of your hoots on a coin flip: owl face doubles it, acorn loses it.
   // The result is picked and saved when you flip, so closing the page mid-flip
   // never loses a win.
-  // 50/50 to start; each Lucky Talon adds 0.25 points, up to 55%.
+  // 50/50 to start; each Lucky Talon adds 0.25 points, up to 60%.
   const winChance = () => 0.5 + landOdds() + luckStep() * UPGRADES.filter(u => u.art === 'luck' && has(u.id)).length + (perk('coin') ? 0.05 : 0);
   const ACORN_DEF = ENEMIES.splitter;
   let flip = null; // { t, dur, stake, win, x, y, phase, landed }
@@ -2762,7 +2764,7 @@
       if (c1 !== c0) rowsOut.push(['Per tap', `${fmt(c0, true)} → ${fmt(c1, true)}`]);
       if (w1 !== w0) rowsOut.push(['Owl-face odds', `${pct(w0)} → ${pct(w1)}`]);
       if (u.id === 'coin') rowsOut.push(['Odds', '50/50 to start']);
-      if (u.art === 'luck') rowsOut.push(['Talons', `${UPGRADES.filter(x => x.art === 'luck' && has(x.id)).length} of ${LUCK_LEVELS}`]);
+      if (u.art === 'luck') rowsOut.push(['Talons', `${UPGRADES.filter(x => x.art === 'luck' && has(x.id)).length} of ${luckMax()}`]);
       if (u.id === 'gold0') rowsOut.push(['Golden owls', 'about every 1½–3½ min → ¾–1¾ min']);
       if (u.id === 'gold1') rowsOut.push(['Golden owls', 'stay 13s → 26s; gifts last 50% longer']);
       rowsOut.push(['You have', fmt(state.hoots)]);
