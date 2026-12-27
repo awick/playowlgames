@@ -2086,12 +2086,39 @@
   const playing = () => !document.hidden && (performance.now() - lastActive) / 1000 < CAT_ACTIVE_SECS;
   const modalOpen = () => !!document.querySelector('.og-dlg[open]') || !!infoFor || latelyOpen() || !$('#stats').classList.contains('hidden') || !$('#credits').classList.contains('hidden') || !$('#chart').classList.contains('hidden') || !$('#strange').classList.contains('hidden') || !$('#visitDone').classList.contains('hidden') || !$('#casino').classList.contains('hidden');
   const catSize = () => Math.max(1.2, owl.r / 42);
+  // The moon grows cat ears when one's on the way: a few seconds before it shows
+  // up, and until it's shooed or gets through. ears goes from 0 to 1 and back.
+  const EARS_EARLY = 4;
+  let ears = 0, earsUp = false;
+  function updateEars(dt) {
+    ears = Math.max(0, Math.min(1, ears + (earsUp ? dt * 4 : -dt * 3)));
+  }
+  function drawMoonEars() {
+    if (!ears || ending) return;
+    const { mx, my, mr } = moonPos(), u = ears - 1, pop = 1 + 2.7 * u * u * u + 1.7 * u * u; // a little overshoot
+    ctx.save(); ctx.lineJoin = 'round';
+    for (const sg of [-1, 1]) {
+      const twitch = Math.max(0, Math.sin(time * 2.3 + sg) - 0.8) * Math.sin(time * 28) * 0.5;
+      ctx.save();
+      ctx.translate(mx, my); ctx.rotate(sg * 0.62 + twitch * 0.35);
+      ctx.translate(0, -mr * 0.82); ctx.scale(mr, mr * Math.max(0.01, pop));
+      ctx.beginPath(); ctx.moveTo(-0.46, 0.06); ctx.quadraticCurveTo(-0.3, -0.5, sg * 0.1, -0.86); ctx.quadraticCurveTo(0.34, -0.45, 0.46, 0.06); ctx.quadraticCurveTo(0, -0.12, -0.46, 0.06);
+      ctx.fillStyle = '#fef9c3'; ctx.fill();
+      ctx.lineWidth = 0.07; ctx.strokeStyle = '#3b2f14'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-0.24, -0.1); ctx.quadraticCurveTo(-0.14, -0.4, sg * 0.07, -0.62); ctx.quadraticCurveTo(0.2, -0.36, 0.24, -0.1); ctx.closePath();
+      ctx.fillStyle = '#f472b6'; ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
   function updateCat(dt) {
+    earsUp = !!cat && cat.mode === 'creep';
     if (!cat) {
       const cc = onLand('cats') ? landLv() : null;
       if (cc ? document.hidden || totalOwned() < 5 : !state.farms || !playing() || state.total < CAT_FROM) return;
       if (flip || ending || modalOpen()) return;
       nextCat -= dt;
+      earsUp = nextCat < EARS_EARLY;
       if (nextCat > 0) return;
       nextCat = cc ? cc.every * (0.6 + Math.random() * 0.8) : 100 + Math.random() * 120;
       const dir = Math.random() < 0.5 ? 1 : -1, gy = groundY();
@@ -3070,7 +3097,7 @@
   }
   // Forget what's in the air: used when the farm on screen changes.
   function clearField() {
-    buff = null; golden = null; flip = null; cat = null; scaredUntil = 0; streak = 0; tapLog.length = 0;
+    buff = null; golden = null; flip = null; cat = null; ears = 0; scaredUntil = 0; streak = 0; tapLog.length = 0;
     arrivals.length = 0; huntMice.length = 0; rateShown = 0;
     scheduleGolden(); nextCat = onLand('cats') ? 10 : 50 + Math.random() * 50;
     rows.forEach(r => { r.sig = ''; }); upSig = null; projSig = null;
@@ -3319,6 +3346,7 @@
     updateArrivals(dt);
     updateHunt(dt);
     updateCat(dt);
+    updateEars(dt);
     updateEnding(dt);
     updateParty(dt);
     updateEffects(dt);
@@ -3332,6 +3360,7 @@
     drawSkyChart();
     drawGround();
     drawFarm();
+    drawMoonEars();
     drawOwl(dt);
     drawStreak();
     drawGolden();
@@ -3361,5 +3390,5 @@
 
   // for testing in the console
   window.owlclicker = { get state() { return state; }, get golden() { return golden; }, get buff() { return buff; }, get flip() { return flip; }, FLOCK, UPGRADES, hps, clickPower, save, spawnGolden: () => { nextGolden = 0; },
-    get streak() { return streak; }, set streak(v) { streak = v; }, ACH, MPROJ, mps, sfx, get cat() { return cat; }, spawnCat: () => { nextCat = 0; lastActive = performance.now(); }, get ending() { return ending; }, get party() { return party; }, startParty, nextNews, checkSky, SKY, updateCoach, buy, buyAllUpgrades, checkMoons, tick, withUpgrade, buyUpgrade, price, has, STRANGE, goVisit, goHome, get land() { return land; }, get mainFarm() { return mainFarm; }, startWager, winChance, casino, get arrivals() { return arrivals; } };
+    get streak() { return streak; }, set streak(v) { streak = v; }, ACH, MPROJ, mps, sfx, get cat() { return cat; }, get ears() { return ears; }, spawnCat: (secs = 0) => { nextCat = secs; lastActive = performance.now(); }, get ending() { return ending; }, get party() { return party; }, startParty, nextNews, checkSky, SKY, updateCoach, buy, buyAllUpgrades, checkMoons, tick, withUpgrade, buyUpgrade, price, has, STRANGE, goVisit, goHome, get land() { return land; }, get mainFarm() { return mainFarm; }, startWager, winChance, casino, get arrivals() { return arrivals; } };
 })();
