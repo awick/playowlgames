@@ -586,6 +586,7 @@
   const landLv = () => land.lv[state.visit.lvl];
   const landOdds = () => onLand('coin') ? landLv().odds - 0.5 : 0;
   const lvBeat = id => (mainFarm || state).strange.lv[id] || 0;
+  const landStars = id => { const n = lvBeat(id); return `<span class="land-stars" role="img" aria-label="${n} of 3 levels beaten">${'★'.repeat(n)}${'☆'.repeat(3 - n)}</span>`; };
   // The strength of a charm you're wearing at home, or 0. Never on a visit.
   const charm = id => {
     if (mainFarm || !state.strange.worn.includes(id)) return 0;
@@ -3308,7 +3309,7 @@
       setText($('#strangeCount'), `${beaten()} of ${STRANGE.length * 3} beaten`);
       setHTMLc($('#wornRow'), Array.from({ length: WORN_MAX }, (_, i) => {
         const f = STRANGE.find(q => q.charm.id === state.strange.worn[i]);
-        return f ? `<span class="worn"><i>${f.charm.icon}</i>${f.charm.name}</span>` : '<span class="worn empty">No charm</span>';
+        return f ? `<span class="worn${lvBeat(f.id) >= 3 ? ' full' : ''}"><i>${f.charm.icon}</i>${f.charm.name}${landStars(f.id)}</span>` : '<span class="worn empty">No charm</span>';
       }).join(''));
     }
   }
@@ -3317,7 +3318,7 @@
     setText($('#strangeSum'), `Win charms and wear up to ${WORN_MAX}. Your own farm keeps hooting while you visit. Wearing ${S.worn.length} of ${WORN_MAX}.`);
     setHTMLc($('#strangeList'), STRANGE.map(f => {
       const n = lvBeat(f.id), lvl = Math.min(n, 2), L = f.lv[lvl], on = S.worn.includes(f.charm.id), best = S.best[`${f.id}${lvl}`];
-      return `<section class="land" style="--c0:${f.sky[1]};--c1:${f.sky[2]}"><div class="land-head"><h3>${f.name}</h3><span class="land-stars" aria-label="${n} of 3 levels beaten">${'★'.repeat(n)}${'☆'.repeat(3 - n)}</span></div>
+      return `<section class="land" style="--c0:${f.sky[1]};--c1:${f.sky[2]}"><div class="land-head"><h3>${f.name}</h3>${landStars(f.id)}</div>
         <p class="small">${f.rule}${L.more ? ` <b>${L.more}</b>` : ''}</p>
         <div class="land-go"><span class="small">Level ${lvl + 1}: ${fmt(L.goal)} hoots${L.secs ? ` in ${fmtTime(L.secs)}` : ''}${best ? `<br>Best ${fmtTime(best)}` : ''}</span><button class="sky-btn" data-go="${f.id}" data-lvl="${lvl}">${n > 2 ? 'Visit again' : 'Visit'}</button></div>
         <div class="land-charm${n ? '' : ' locked'}"><span class="ch-icon">${f.charm.icon}</span><span><b>${f.charm.name}</b><small>${f.charm.text(f.charm.x[Math.max(0, n - 1)])}${n && n < 3 ? ` <i>Next: ${f.charm.text(f.charm.x[n])}</i>` : ''}</small></span>${n ? `<button class="mini" data-wear="${f.charm.id}" ${!on && S.worn.length >= WORN_MAX ? 'disabled' : ''}>${on ? 'Take off' : 'Wear'}</button>` : ''}</div></section>`;
