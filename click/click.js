@@ -629,7 +629,7 @@
   const growth = () => onLand('owlets') ? 1.08 : GROWTH;
   const feastOn = () => Date.now() < state.feastUntil;
   // Feasts add time rather than stacking the multiplier: each one adds a minute.
-  const feastLeft = () => fmtTime(Math.ceil(Math.max(0, state.feastUntil - Date.now()) / 1000));
+  const feastLeft = () => Math.ceil(Math.max(0, state.feastUntil - Date.now()) / 1000); // in seconds, like the frenzy and storm
   // Everything that multiplies all hoots: feathers, moons, achievements, mice.
   function globalMult() {
     let m = (1 + FEATHER_BONUS * state.feathers) * (1 + moonBonus() * state.moons) * (1 + ACH_BONUS * state.ach.length);
@@ -1816,7 +1816,7 @@
       setText(r.b.querySelector('.cost'), `${fmt(feastCost())} mice`);
       setText(r.b.querySelector('.name'), feastOn() ? 'Extend the feast' : 'Feast');
       setText(r.b.querySelector('.desc'), feastOn()
-        ? `+${feastSecs()}s more of ×${FEAST_X} hoots (${feastLeft()} left).`
+        ? `+${feastSecs()}s more of ×${FEAST_X} hoots (${feastLeft()}s left).`
         : `×${FEAST_X} hoots for ${feastSecs()} seconds.`);
     }
   }
@@ -1853,7 +1853,7 @@
     if (!state.huntOn || !hasM('m6') || !autoFeastOn(kind)) return '';
     const extending = feastOn();
     if (!holdFeast(null)) return '';
-    return `<span class="story">${extending ? 'And the feast goes on' : 'And a feast'}: ×${FEAST_X} hoots for ${feastLeft()}.</span>`;
+    return `<span class="story">${extending ? 'And the feast goes on' : 'And a feast'}: ×${FEAST_X} hoots for ${feastLeft()} seconds.</span>`;
   }
   function holdFeast(fromEl) {
     const cost = feastCost();
@@ -1868,10 +1868,10 @@
     rings.push({ x: owl.x, y: owl.y, r0: owl.r, r1: owl.r * 2.4, life: 0.7, max: 0.7, color: '#f472b6' });
     if (extending) {
       floatText(owl.x, owl.y - owl.r * 1.35, `+${feastSecs()}s feast`, '#f9a8d4', 20);
-      toast(`<b>Feast extended!</b> ${feastLeft()} of ×${FEAST_X} hoots`);
+      toast(`<b>Feast extended!</b> ${feastLeft()} seconds of ×${FEAST_X} hoots`);
     } else {
       floatText(owl.x, owl.y - owl.r * 1.35, `+${fmt(hps() - before, true)}/s`, '#86efac', 20); flashRate();
-      toast(`<b>Feast!</b> ×${FEAST_X} hoots for ${feastLeft()}`);
+      toast(`<b>Feast!</b> ×${FEAST_X} hoots for ${feastLeft()} seconds`);
     }
     shopDirty = true;
     save();
@@ -2744,7 +2744,7 @@
       label = m && hasM(m.id) ? 'Bought' : `${feast && feastOn() ? `Add ${feastSecs()}s` : 'Buy'} · ${fmt(c)} mice`;
       rowsOut.push(['Costs', `${fmt(c)} mice`], ['You have', `${fmt(state.mice)} mice`],
         ['Mice per second', fmt(mps(), true)], ['Ready in', wait(c, state.mice, mps())]);
-      if (feast) rowsOut.push(['Feast time left', feastOn() ? feastLeft() : 'none'], ['Feasts here', String(state.feasts)]);
+      if (feast) rowsOut.push(['Feast time left', feastOn() ? `${feastLeft()}s` : 'none'], ['Feasts here', String(state.feasts)]);
     } else if (p) {
       const rev = revealed(p), n = owned(p), k = TIERS.filter((t, i) => has(`${p.id}${i}`)).length;
       name = rev ? p.name : '? ? ?';
@@ -2881,7 +2881,7 @@
     }
     if (hotWins()) chips.push(['hot', `Hot coin: ${hotWins()} ${hotWins() === 1 ? 'win' : 'wins'}, ×${hotMult().toFixed(1).replace('.0', '')} hoots · ${fmtTime(Math.ceil((state.hotUntil - Date.now()) / 1000))}`]);
     if (idleOn()) chips.push(['land', `Night Shift: ×${charm('nap')} hoots`]);
-    if (feastOn()) chips.push(['feast', `Feast: ×${FEAST_X} hoots · ${feastLeft()}`]);
+    if (feastOn()) chips.push(['feast', `Feast: ×${FEAST_X} hoots · ${feastLeft()}s`]);
     setHTMLc($('#buffs'), chips.map(([c, t]) => `<span class="buff ${c}">${t}</span>`).join(''));
   }
 
