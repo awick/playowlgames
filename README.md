@@ -56,7 +56,7 @@ Any static file server works too, for example `python3 -m http.server 18082` fro
 
 ## Serving it
 
-`Caddyfile` has the playowlgames.com and owldefensegame.com sites. The server keeps a checkout of this repo at `/playowlgames`, and its `/etc/caddy/Caddyfile` has `import /playowlgames/Caddyfile`. To deploy, push, then `git -C /playowlgames pull` on the server; if `Caddyfile` changed, also `sudo systemctl reload caddy`, and if `hootforhoot/rules.js` or `hootforhoot/server/` changed, `sudo systemctl restart hootforhoot` (see Hoot for Hoot below).
+`Caddyfile` has the playowlgames.com and owldefensegame.com sites. The server keeps a checkout of this repo at `/playowlgames`, and its `/etc/caddy/Caddyfile` has `import /playowlgames/Caddyfile`. To deploy, push, then `git -C /playowlgames pull` on the server; if `Caddyfile` changed, also `sudo systemctl reload caddy`, and if `hootforhoot/rules.js` or `hootforhoot/server/` changed, `docker compose restart hootforhoot` in `/playowlgames` (see Hoot for Hoot below).
 
 ## Owl Clicker
 
@@ -296,18 +296,20 @@ cd solitaire && node tools/solvable.js 3000 100000
 
 **One set of rules.** `rules.js` runs in the page and on the server. The page tries the taps and buys out on its own copy (Undo just replays the turn without the last one) and sends the whole turn, `{ taps, stars, buys, say }`, when it ends; the server plays it again from its own copy and refuses it if it doesn't add up. Cards are only dealt and skies only picked on the server. The other player's hand and guard are left out of what it sends (`view()`), so there's nothing to peek at. If the rules change in a way that old games or pages don't fit, raise `VERSION`: `upgrade()` brings saved games along when the server starts, and pages that are behind reload themselves.
 
-**The server** (`server/server.js`) is plain Node with no packages. It listens on 127.0.0.1:3230 and Caddy passes `/hootforhoot/api/*` to it. Each game is in memory and in one small file in `/var/lib/hootforhoot`, written before a turn is answered, so a restart loses nothing. The page asks `GET games/CODE?since=N`, which is held for up to 25 seconds until something changes. A seat's secret token stays in the browser that joined; the server keeps only its hash. Sending a turn twice (a lost answer) counts once. Limits: 5,000 games, 15 new ones an hour from one address, 20 wrong codes, about a poke a second, 8 KB a request. Games nobody joined go after 3 days, unfinished ones 30 days after the last move, finished ones after 7.
+**The server** (`server/server.js`) is plain Node with no packages. It listens on 127.0.0.1:3230 and Caddy passes `/hootforhoot/api/*` to it. Each game is in memory and in one small file in `hootforhoot/data/`, written before a turn is answered, so a restart loses nothing. The page asks `GET games/CODE?since=N`, which is held for up to 25 seconds until something changes. A seat's secret token stays in the browser that joined; the server keeps only its hash. Sending a turn twice (a lost answer) counts once. Limits: 5,000 games, 15 new ones an hour from one address, 20 wrong codes, about a poke a second, 8 KB a request. Games nobody joined go after 3 days, unfinished ones 30 days after the last move, finished ones after 7.
 
-**Installing it** on the server, once:
+**Running it.** `docker-compose.yml` runs it on the stock `node:26-slim` image with `hootforhoot/` mounted read-only, so there's no image to build. On the server, once:
 
 ```bash
-sudo cp /playowlgames/hootforhoot/server/hootforhoot.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now hootforhoot
-sudo systemctl reload caddy
+cd /playowlgames && docker compose up -d
 ```
 
-It uses Arkime's copy of Node (`/opt/arkime/bin/node`) as a throwaway user that can only write its own games and only talk to that machine. `journalctl -u hootforhoot` has its log. **Tests:** `node --test hootforhoot/server/test.js`.
+- After pulling a change to its code: `docker compose restart hootforhoot`
+- After a change to `docker-compose.yml`: `docker compose up -d`
+- For a newer Node 26: `docker compose pull && docker compose up -d`
+- Its log: `docker logs hootforhoot`
+
+The games are in `hootforhoot/data/`. Git ignores them, the Caddyfile's `@private` keeps that folder off the web, and only the server's user can read the files. **Tests:** `node --test hootforhoot/server/test.js`.
 
 `social.png` is `tools/hootforhoot-social.html` captured with headless Chrome while the server is running with `--dev`.
 

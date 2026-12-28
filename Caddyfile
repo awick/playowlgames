@@ -49,12 +49,13 @@ https://playowlgames.com https://www.playowlgames.com {
 	# ?v=N on the scripts reaches phones on the next reload.
 	@pages path */ *.html
 	header @pages Cache-Control "no-cache"
-	# dotfiles (.git, .env, .gitignore, .DS_Store) and this file stay private; the rest
+	# dotfiles (.git, .env, .gitignore, .DS_Store), this file and the games people are
+	# playing in Hoot for Hoot (hootforhoot/data) stay private; the rest
 	# of the repo (README, LICENSE, tools) is public on GitHub anyway. Caddy hides the
 	# Caddyfile it loaded by itself, but say so here too. A handle, because handle
 	# blocks run before a bare respond would.
 	@private {
-		path /.* */.* /Caddyfile
+		path /.* */.* /Caddyfile /hootforhoot/data /hootforhoot/data/*
 		not path /.well-known/*
 	}
 	handle @private {
@@ -62,7 +63,7 @@ https://playowlgames.com https://www.playowlgames.com {
 	}
 	redir /defense /defense/ 308
 	# Hoot for Hoot's games between two people: hootforhoot/server/server.js, run by
-	# systemd (hootforhoot.service). It answers slowly on purpose while a page waits for
+	# docker-compose.yml. It answers slowly on purpose while a page waits for
 	# the other player's turn.
 	handle /hootforhoot/api/* {
 		reverse_proxy 127.0.0.1:3230

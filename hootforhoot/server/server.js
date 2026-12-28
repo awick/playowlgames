@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 // The Hoot for Hoot server: keeps the games two people are playing and passes their turns
-// along. No packages to install. It listens on this machine only, and Caddy sends it
+// along. No packages to install. Only this machine can reach it, and Caddy sends it
 // everything under /hootforhoot/api/.
 //
-//   node server.js          the real thing (see hootforhoot.service)
+//   node server.js          the real thing (see docker-compose.yml)
 //   node server.js --dev    also serves the whole site, for trying it out locally
 //
-// Environment: PORT (3230), DATA_DIR (or systemd's STATE_DIRECTORY; ./data otherwise).
+// Environment: HOST (127.0.0.1), PORT (3230), DATA_DIR (../data).
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const R = require('../rules.js');
 
 const DEV = process.argv.includes('--dev');
-const PORT = Number(process.env.PORT || 3230);
-const DATA = process.env.DATA_DIR || (process.env.STATE_DIRECTORY || '').split(':')[0] || path.join(__dirname, 'data');
+const HOST = process.env.HOST || '127.0.0.1', PORT = Number(process.env.PORT || 3230);
+const DATA = process.env.DATA_DIR || path.join(__dirname, '../data');
 const API = '/hootforhoot/api/';
 const HOUR = 3600e3, DAY = 24 * HOUR;
 const MAX_ROOMS = Number(process.env.MAX_ROOMS || 5000), MAX_BODY = 8192, MAX_POLLS = 2000, POLL_MS = Number(process.env.POLL_MS || 25000);
@@ -47,7 +47,7 @@ function load() {
 // answered is never lost and a file is never half written.
 function save(room) {
   const f = fileOf(room.code);
-  fs.writeFileSync(`${f}.tmp`, JSON.stringify(room));
+  fs.writeFileSync(`${f}.tmp`, JSON.stringify(room), { mode: 0o600 }); // nobody else's business
   fs.renameSync(`${f}.tmp`, f);
 }
 function changed(room) {
@@ -239,7 +239,7 @@ server.requestTimeout = 15000; server.headersTimeout = 10000;
 if (require.main === module) {
   load(); sweep();
   setInterval(() => { sweep(); sweepBuckets(); }, HOUR).unref();
-  server.listen(PORT, '127.0.0.1', () => console.log(`Hoot for Hoot on 127.0.0.1:${PORT}, ${rooms.size} games in ${DATA}${DEV ? ', serving the site too' : ''}`));
+  server.listen(PORT, HOST, () => console.log(`Hoot for Hoot on ${HOST}:${PORT}, ${rooms.size} games in ${DATA}${DEV ? ', serving the site too' : ''}`));
   const stop = () => { // everything is saved already; let go of whoever is waiting
     for (const s of [...waiters.values()]) for (const w of [...s]) answer(w, 503, { error: 'Back in a moment' });
     server.close(() => process.exit(0)); server.closeIdleConnections(); setTimeout(() => process.exit(0), 2000).unref();
