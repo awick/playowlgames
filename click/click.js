@@ -596,9 +596,9 @@
   // Do something as if you were at home: `state` is the real farm while fn runs.
   function atHome(fn) {
     if (!mainFarm) return fn();
-    const keep = [state, upSet, mainFarm, mainUps, land, buff, flip, scaredUntil, lastHoot];
-    state = mainFarm; upSet = mainUps; mainFarm = null; land = null; buff = null; flip = null; scaredUntil = 0; lastHoot = -1e9;
-    try { return fn(); } finally { [state, upSet, mainFarm, mainUps, land, buff, flip, scaredUntil, lastHoot] = keep; }
+    const keep = [state, upSet, mainFarm, mainUps, land, buffs, flip, scaredUntil, lastHoot];
+    state = mainFarm; upSet = mainUps; mainFarm = null; land = null; buffs = {}; flip = null; scaredUntil = 0; lastHoot = -1e9;
+    try { return fn(); } finally { [state, upSet, mainFarm, mainUps, land, buffs, flip, scaredUntil, lastHoot] = keep; }
   }
   // Counts that light stars go on your real farm's tally too.
   function tally(key) { state[key]++; if (mainFarm) mainFarm[key]++; }
@@ -649,9 +649,11 @@
   const eachHps = p => p.hps * prodMult(p) * globalMult() * huntKeep();
   const baseHps = () => FLOCK.reduce((a, p) => a + owned(p) * eachHps(p), 0);
   const mps = () => state.huntOn ? state.huntPct * (0.5 + 0.1 * Math.sqrt(totalOwned())) * mprojX('miceX') * (perk('mouser') ? 3 : 1) : 0;
-  let buff = null; // { kind: 'frenzy' | 'storm', until: ms, mult }
-  const buffOn = k => buff && buff.kind === k && performance.now() < buff.until;
-  const hps = () => onLand('quiet') ? 0 : baseHps() * (buffOn('frenzy') ? buff.mult : 1) * (scaredOn() ? 0.5 : 1) * awakeX();
+  // What the golden owls brought. A frenzy and a storm run side by side, each with its own clock.
+  let buffs = {}; // frenzy, storm: { taps, mult, until: ms, label }
+  const buffOn = k => !!buffs[k] && performance.now() < buffs[k].until;
+  const buffX = k => buffOn(k) ? buffs[k].mult : 1;
+  const hps = () => onLand('quiet') ? 0 : baseHps() * buffX('frenzy') * (scaredOn() ? 0.5 : 1) * awakeX();
   const QUIET_TAP = 0.4; // on the Quiet Farm a tap hoots this many seconds of the flock
   // what a rate of v hoots per second is worth here, in words
   const rateText = v => onLand('quiet') ? `${fmt(v * QUIET_TAP, true)} a tap` : `${fmt(v, true)}/s`;
@@ -661,8 +663,7 @@
     for (const u of UPGRADES) if (u.art === 'click' && has(u.id)) { if (u.x2) c *= 2; pct += u.pct; }
     c = c * globalMult() + (onLand('quiet') ? baseHps() * QUIET_TAP : hps() * pct);
     c *= streakMult(s) * (charm('voice') || 1) * mprojX('tapX');
-    if (buffOn('storm')) c *= buff.mult;
-    return c;
+    return c * buffX('storm');
   }
   function price(p, n) { // n more of p, each 15% dearer than the last
     const o = owned(p);
@@ -1401,10 +1402,10 @@
       toast(`Golden owl! <b>+${fmt(gift)}</b> hoots`);
     } else if (roll < 0.9) {
       const fx = state.casino.ends.police ? OwlCasino.POLICE_FRENZY : 7;
-      buff = { kind: 'frenzy', taps: 0, mult: fx, until: performance.now() + 77000 * longer, label: `Hoot frenzy: ×${fx} hoots` };
+      buffs.frenzy = { taps: 0, mult: fx, until: performance.now() + 77000 * longer, label: `Hoot frenzy: ×${fx} hoots` };
       toast(`Golden owl! <b>Hoot frenzy</b>: ×${fx} hoots per second for ${Math.round(77 * longer)} seconds` + autoFeast('frenzy'));
     } else {
-      buff = { kind: 'storm', taps: 0, mult: 77, until: performance.now() + 13000 * longer, label: 'Tap storm: ×77 per tap' };
+      buffs.storm = { taps: 0, mult: 77, until: performance.now() + 13000 * longer, label: 'Tap storm: ×77 per tap' };
       toast(`Golden owl! <b>Tap storm</b>: every tap hoots ×77 for ${Math.round(13 * longer)} seconds` + autoFeast('storm'));
     }
     save();
@@ -1416,7 +1417,7 @@
     rings.push({ x: g.x, y: g.y, r0: 10, r1: 70, life: 0.6, max: 0.6, color: '#facc15' });
     const now = performance.now(), roll = Math.random();
     if (onLand('quiet')) {
-      buff = { kind: 'storm', taps: 0, mult: 5, until: now + 15000, label: 'Tap storm: ×5 per tap' };
+      buffs.storm = { taps: 0, mult: 5, until: now + 15000, label: 'Tap storm: ×5 per tap' };
       toast('Golden owl! <b>Tap storm</b>: every tap hoots ×5 for 15 seconds');
     } else if (onLand('coin') || roll < 0.5) {
       const gift = Math.ceil(onLand('coin') ? state.hoots * 0.25 + 100 : hps() * 60 + 13);
@@ -1424,7 +1425,7 @@
       floatText(g.x, g.y - 20, `+${fmt(gift)}`, '#fde047', 22);
       toast(`Golden owl! <b>+${fmt(gift)}</b> hoots`);
     } else {
-      buff = { kind: 'frenzy', taps: 0, mult: 4, until: now + 20000, label: 'Hoot frenzy: ×4 hoots' };
+      buffs.frenzy = { taps: 0, mult: 4, until: now + 20000, label: 'Hoot frenzy: ×4 hoots' };
       toast('Golden owl! <b>Hoot frenzy</b>: ×4 hoots per second for 20 seconds');
     }
     shopDirty = true;
@@ -1575,8 +1576,8 @@
     state.clickTotal += c; tally('clicks');
     if (onLand('owlets')) state.visit.awake = Math.min(1, state.visit.awake + 0.02);
     state.tapBest = Math.max(state.tapBest, c);
-    if (buffOn('storm')) state.stormTapsBest = Math.max(state.stormTapsBest, ++buff.taps);
-    if (buffOn('frenzy')) state.frenzyTapsBest = Math.max(state.frenzyTapsBest, ++buff.taps);
+    if (buffOn('storm')) state.stormTapsBest = Math.max(state.stormTapsBest, ++buffs.storm.taps);
+    if (buffOn('frenzy')) state.frenzyTapsBest = Math.max(state.frenzyTapsBest, ++buffs.frenzy.taps);
     owl.pulse = 1;
     burst(owl.x, owl.y - owl.r * 0.2, 6 + (m > 1 ? 4 : 0), SPARK_COLORS, 120);
     if (Math.random() < 0.5) feathers(owl.x + (Math.random() - 0.5) * owl.r, owl.y, 1);
@@ -1948,7 +1949,7 @@
     next.farms = old.farms + 1;
     state = next;
     upSet = new Set([...upSet].filter(id => id === 'coin' || id.startsWith('luck')));
-    buff = null; golden = null; scheduleGolden(); streak = 0; cat = null; scaredUntil = 0; calmFlock();
+    buffs = {}; golden = null; scheduleGolden(); streak = 0; cat = null; scaredUntil = 0; calmFlock();
     arrivals.length = 0; huntMice.length = 0;
     rows.forEach(r => { r.sig = ''; }); upSig = null; projSig = null;
     journal(`Farm ${state.farms + 1}. The flock arrives at dusk carrying ${f.toLocaleString()} golden feathers, and the big owl finds a new stump.`);
@@ -2871,8 +2872,7 @@
     tr.classList.toggle('hidden', tapsNow <= 0);
     if (tapsNow > 0) setText(tr, `+${fmt(tapsNow, true)} from taps`);
     const chips = [];
-    if (buff && performance.now() < buff.until) chips.push(['', `${buff.label} · ${Math.ceil((buff.until - performance.now()) / 1000)}s`]);
-    else buff = null;
+    for (const k of ['frenzy', 'storm']) if (buffOn(k)) chips.push(['', `${buffs[k].label} · ${Math.ceil((buffs[k].until - performance.now()) / 1000)}s`]);
     if (scaredOn()) chips.push(['scared', `Scattered by a cat: ×0.5 hoots · ${Math.ceil((scaredUntil - performance.now()) / 1000)}s`]);
     if (land) {
       const L = landLv();
@@ -2952,7 +2952,7 @@
     if (!confirm('Start over? Your hoots, flock and upgrades will be gone for good.')) return;
     allowSmaller = true; // the old farm stays in the backup copy
     mainFarm = null; mainUps = null; land = null;
-    state = fresh(); upSet = new Set(); buff = null; golden = null; flip = null; scheduleGolden();
+    state = fresh(); upSet = new Set(); buffs = {}; golden = null; flip = null; scheduleGolden();
     streak = 0; arrivals.length = 0; huntMice.length = 0; rateShown = 0;
     rows.forEach(r => { r.sig = ''; }); upSig = null; projSig = null;
     save(); placeWager();
@@ -2978,7 +2978,7 @@
     if (onLand('coin')) $('#visitBox').after($('#wagerBox')); else $('#huntBox').after($('#wagerBox'));
   }
   function loadFarm(s, msg = 'Farm loaded.') {
-    mainFarm = null; mainUps = null; land = null; buff = null; flip = null; cat = null;
+    mainFarm = null; mainUps = null; land = null; buffs = {}; flip = null; cat = null;
     state = Object.assign(fresh(), s); upSet = new Set(state.ups);
     state.casino = Object.assign(OwlCasino.blank(), state.casino);
     if (s.allTotal === undefined) state.allTotal = state.total;
@@ -3211,7 +3211,7 @@
   }
   // Forget what's in the air: used when the farm on screen changes.
   function clearField() {
-    buff = null; golden = null; flip = null; cat = null; ears = 0; scaredUntil = 0; calmFlock(); streak = 0; tapLog.length = 0;
+    buffs = {}; golden = null; flip = null; cat = null; ears = 0; scaredUntil = 0; calmFlock(); streak = 0; tapLog.length = 0;
     arrivals.length = 0; huntMice.length = 0; rateShown = 0;
     scheduleGolden(); nextCat = onLand('cats') ? 10 : 50 + Math.random() * 50;
     rows.forEach(r => { r.sig = ''; }); upSig = null; projSig = null;
@@ -3504,6 +3504,6 @@
   requestAnimationFrame(frame);
 
   // for testing in the console
-  window.owlclicker = { get state() { return state; }, get golden() { return golden; }, get buff() { return buff; }, get flip() { return flip; }, FLOCK, UPGRADES, hps, clickPower, save, spawnGolden: () => { nextGolden = 0; },
+  window.owlclicker = { get state() { return state; }, get golden() { return golden; }, get buffs() { return buffs; }, get flip() { return flip; }, FLOCK, UPGRADES, hps, clickPower, save, spawnGolden: () => { nextGolden = 0; },
     get streak() { return streak; }, set streak(v) { streak = v; }, ACH, MPROJ, mps, sfx, get cat() { return cat; }, get ears() { return ears; }, get fear() { return fear; }, skit, spawnCat: (secs = 0) => { nextCat = secs; lastActive = performance.now(); }, get ending() { return ending; }, get party() { return party; }, startParty, nextNews, checkSky, SKY, updateCoach, buy, buyAllUpgrades, checkMoons, tick, withUpgrade, buyUpgrade, price, has, STRANGE, goVisit, goHome, get land() { return land; }, get mainFarm() { return mainFarm; }, startWager, winChance, casino, get arrivals() { return arrivals; } };
 })();
