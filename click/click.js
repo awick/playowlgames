@@ -339,7 +339,7 @@
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); } catch (e) { /* not offered */ }
 
   // ---- numbers --------------------------------------------------------------
-  const UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+  const UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'oc', 'No', 'Dc']; // a capital O looks like a zero: 181Oc
   function fmt(n, small) {
     if (!isFinite(n)) return '∞';
     if (n < 1000) return small && n < 100 && n % 1 ? n.toFixed(1) : Math.floor(n).toLocaleString();
@@ -511,7 +511,7 @@
         { id: 'w3', desc: 'Win 3 all-in wagers in a row.', cur: () => state.allInBest, need: 3 },
         { id: 'w2', desc: 'Win 300 wagers.', cur: () => state.wagersWon, need: 300 },
         { id: 'w4', desc: 'Win a wager of 1Sp hoots.', cur: () => state.wagerBest, need: 1e24, big: true },
-        { id: 'w5', desc: 'Be 1Oc hoots ahead on wagers.', cur: () => Math.max(0, state.wagerNet), need: 1e27, big: true },
+        { id: 'w5', desc: 'Be 1oc hoots ahead on wagers.', cur: () => Math.max(0, state.wagerNet), need: 1e27, big: true },
       ] },
     { id: 'bigowl', name: 'The Big Owl', perk: 'The top tap streak hoots ×5 instead of ×3.',
       at: [0.03, 0.56], pts: [[0.1, 0], [0.9, 0], [0.5, 0.45], [0.2, 1], [0.8, 1]], lines: [[0, 2], [1, 2], [2, 3], [2, 4], [3, 4]],
@@ -529,7 +529,7 @@
         { id: 'f2', desc: 'See 21 full moons on one farm.', cur: () => state.maxMoons, need: 21 },
         { id: 'f3', desc: 'Gather 100,000 golden feathers.', cur: () => state.feathers, need: 1e5 },
         { id: 'f4', desc: 'See 25 full moons on one farm.', cur: () => state.maxMoons, need: 25 },
-        { id: 'f5', desc: 'Hoot 1Oc hoots in all.', cur: () => state.allTotal, need: 1e27, big: true },
+        { id: 'f5', desc: 'Hoot 1oc hoots in all.', cur: () => state.allTotal, need: 1e27, big: true },
       ] },
   ];
   SKY.forEach(k => k.stars.forEach(s => { s.k = k; }));
