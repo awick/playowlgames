@@ -33,7 +33,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../defense/og.css?v=4">
-<link rel="stylesheet" href="click.css?v=21">
+<link rel="stylesheet" href="click.css?v=22">
 </head>
 <body>
 <div id="app">
@@ -150,6 +150,7 @@
           <button data-n="1" class="active">×1</button><button data-n="5">×5</button><button data-n="10">×10</button><button data-n="0" title="As many as you can afford">Max</button>
         </div>
       </div>
+      <label id="autoBuyRow" class="auto-buy small hidden"><input type="checkbox" id="autoBuy"> Buy the most expensive one for me</label>
       <div id="flock" class="flock"></div>
     </section>
     <section id="farmBox" class="hidden">
@@ -286,6 +287,7 @@
   <p>The moon fills as this farm hoots. Each full moon gives +5% hoots on this farm. The 4th unlocks <b>Hunting</b> and the 10th unlocks <b>A new farm</b>. Tap the moon to see how far the next one is.</p>
   <h3>Hunting</h3>
   <p>Send part of the flock hunting. They hoot less but bring in mice, which buy projects and feasts (×3 hoots for a minute).</p>
+  <p><b>The shopping mouse</b> is a project that adds a box under <b>Flock &amp; farm</b>. Tick it and she keeps buying the most expensive kind you have while the game is open, and moves on to a newer kind once you can afford one. Untick it when you're saving for something else.</p>
   <h3>Owl's wager</h3>
   <p>Stake some of your hoots on a coin flip: owl face doubles them, acorn loses them.</p>
   <h3>A new farm</h3>
@@ -304,7 +306,7 @@
 <script src="../defense/js/data.js?v=41"></script>
 <script src="../defense/js/render.js?v=41"></script>
 <script src="casino.js?v=1"></script>
-<script src="click.js?v=44"></script>
+<script src="click.js?v=45"></script>
 <script src="../defense/js/inapp.js?v=1"></script>
 <script src="../defense/js/og.js?v=3"></script>
 </body>

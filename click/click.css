@@ -166,7 +166,7 @@ body.ending .ticker { pointer-events: none; }
   position: absolute; left: 50%; bottom: 12px;
   transform: translateX(-50%);
   display: flex; align-items: center; gap: 10px;
-  max-width: calc(100% - 32px);
+  width: max-content; max-width: min(calc(100% - 24px), 520px);
   padding: 7px 14px 7px 10px;
   border-radius: 12px;
   background: rgba(15, 23, 42, 0.95);
@@ -195,7 +195,8 @@ body.ending .ticker { pointer-events: none; }
 .toast {
   position: absolute; left: 50%; top: 124px;
   transform: translateX(-50%);
-  max-width: calc(100% - 32px);
+  /* without a width, left: 50% squeezes it into half the field */
+  width: max-content; max-width: min(calc(100% - 24px), 520px);
   padding: 8px 14px;
   border-radius: 10px;
   background: rgba(15, 23, 42, 0.95);
@@ -375,6 +376,8 @@ body.ending .ticker { pointer-events: none; }
 .hunt p { grid-column: 1 / -1; margin: 0; }
 .auto-feast { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 8px; }
 .auto-feast label { display: inline-flex; align-items: center; gap: 5px; color: var(--text); cursor: pointer; }
+.auto-buy { display: flex; align-items: center; gap: 7px; min-height: 32px; margin-bottom: 4px; cursor: pointer; }
+.auto-buy input { accent-color: #f472b6; width: 18px; height: 18px; margin: 0; }
 .auto-feast input { accent-color: #f472b6; width: 16px; height: 16px; margin: 0; }
 .upgrade.mouse {
   border-color: rgba(244, 114, 182, 0.4);

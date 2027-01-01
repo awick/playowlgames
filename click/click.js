@@ -394,6 +394,7 @@
     { id: 'm3', name: 'Midnight banquet', cost: 500, mult: 2, desc: 'All hoots ×2.', story: 'Long tables in the hayloft. The owls dress for dinner.' },
     { id: 'm6', name: 'Dinner bell', cost: 750, bell: true, desc: 'Golden owls can ring for a feast by themselves: tick tap storm or frenzy under Hunting.', story: 'A small brass bell hangs in the barn. The owls hear it from three fields away.' },
     { id: 'm4', name: 'Night school', cost: 1500, drain: 0.5, desc: 'Tap streaks drain half as fast.', story: 'The big owl practises every night. Its hoots come quicker now.' },
+    { id: 'm15', name: 'The shopping mouse', cost: 2500, shopper: true, desc: 'Can do your shopping: tick the box under Flock & farm.', story: 'She has a tiny basket and expensive taste.' },
     { id: 'm5', name: 'The Great Feast', cost: 5000, mult: 3, desc: 'All hoots ×3.', story: 'They will sing of this feast for generations. Loudly. At three in the morning.' },
     { id: 'm7', name: 'Second helpings', cost: 10000, feastX: 2, desc: 'Feasts last twice as long.', story: 'Nobody asked for seconds. Everybody took them.' },
     { id: 'm8', name: 'Packed lunches', cost: 20000, lunch: 0.5, desc: 'Owls out hunting hoot too, half as loud.', story: 'Each hunter gets a small paper bag. They hoot with their beaks full.' },
@@ -472,7 +473,7 @@
   achAdd('casHouse', 'The house always hoots', 'Save the casino from the mole.', () => state.casino.ends.house >= 1);
   achAdd('casPolice', 'Double feather agent', 'Double-cross the casino.', () => state.casino.ends.police >= 1);
   achAdd('casBJ', 'Twenty-hoot', 'Be dealt a blackjack.', () => state.casino.naturals >= 1);
-  achAdd('mice15', 'Fifteen courses', 'Buy every mouse project on one farm.', () => MPROJ.every(m => hasM(m.id)));
+  achAdd('mice15', 'Fifteen courses', 'Buy 15 mouse projects on one farm.', () => state.mproj.length >= 15);
   ACH.slice(-7).forEach(a => { a.late = true; });
   // Partied: the all-achievements party has happened, so its replay button
   // stays even after the late flock adds new achievements. A save that had
@@ -685,9 +686,9 @@
   function earn(n) { state.hoots += n; state.total += n; state.allTotal += n; }
 
   // fromEl: the shop row bought from, so the new arrivals fly in from it
-  function buy(p, fromEl) {
+  function buy(p, fromEl, n = buyCount(p)) {
     if (!revealed(p)) return false;
-    const n = buyCount(p), cost = price(p, n);
+    const cost = price(p, n);
     if (state.hoots < cost) return false;
     const before = hps(), had = owned(p);
     state.hoots -= cost;
@@ -1758,12 +1759,36 @@
     for (const { u, b } of upRows) { setOff(b, state.hoots < u.cost); b.classList.toggle('pick', nAfford > 1 && picks.includes(u.id)); }
     all.classList.toggle('hidden', nAfford < 2);
     setText(all, `Buy ${nAfford}`);
+    $('#autoBuyRow').classList.toggle('hidden', !hasM('m15'));
     refreshHunt();
     refreshFarm();
     refreshEnd();
     if (infoFor) renderInfo();
   }
   $('#btnBuyAll').onclick = buyAllUpgrades;
+
+  // ---- the shopping mouse ----------------------------------------------------------
+  // Once her project (m15) is bought, a checkbox under Flock & farm has her buy
+  // the priciest kind you have, saving up for it rather than spending on
+  // cheaper ones, and move on to a newer kind once one can be paid for. It goes
+  // by the kind (its row), not by today's price: 15% dearer each time would
+  // keep her on whichever you have most of. Only while the page is open. Kept
+  // apart from the save, like the feast boxes.
+  const AUTO_BUY = 'owlclicker.autoBuy';
+  const autoBuyBox = $('#autoBuy');
+  try { autoBuyBox.checked = localStorage.getItem(AUTO_BUY) === '1'; } catch (e) { /* storage blocked */ }
+  autoBuyBox.onchange = () => { try { localStorage.setItem(AUTO_BUY, autoBuyBox.checked ? '1' : '0'); } catch (e) { /* storage blocked */ } };
+  let autoBuyT = 0;
+  function updateAutoBuy(real) {
+    autoBuyT -= real;
+    if (autoBuyT > 0 || !autoBuyBox.checked || !hasM('m15') || document.hidden || ending || party) return;
+    autoBuyT = 1; // at most once a second, as many as the hoots will pay for
+    for (const r of rows.filter(q => revealed(q.p)).reverse()) {
+      const n = maxBuy(r.p);
+      if (n) buy(r.p, r.b, n);
+      if (n || owned(r.p)) return;
+    }
+  }
 
   // ---- hunting -------------------------------------------------------------------
   document.querySelectorAll('#huntPct button').forEach(b => {
@@ -2852,9 +2877,19 @@
     const el = $('#toast');
     el.innerHTML = html;
     el.classList.remove('hidden');
+    el.style.top = '';
+    refreshCounter(); // a pill this message is about, before finding room below it
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
     clearTimeout(toastT);
     toastT = setTimeout(() => el.classList.add('hidden'), ms);
+  }
+  // Keep the message below the pills (frenzy, storm, feast), however many rows
+  // they take. It only moves down while it's up, so it doesn't bob about.
+  function placeToast() {
+    const el = $('#toast');
+    if (el.classList.contains('hidden')) return;
+    const c = $('.counter'), top = Math.min(c.offsetTop + c.offsetHeight + 8, H - el.offsetHeight - 4);
+    if (top > el.offsetTop) el.style.top = `${top}px`;
   }
   // The rate shown counts taps too, and glides to new values so you see it climb.
   let rateShown = 0, tapsNow = 0;
@@ -2883,6 +2918,7 @@
     if (idleOn()) chips.push(['land', `Night Shift: ×${charm('nap')} hoots`]);
     if (feastOn()) chips.push(['feast', `Feast: ×${FEAST_X} hoots · ${feastLeft()}s`]);
     setHTMLc($('#buffs'), chips.map(([c, t]) => `<span class="buff ${c}">${t}</span>`).join(''));
+    placeToast();
   }
 
   // ---- stats, moving and starting over -------------------------------------
@@ -3466,6 +3502,7 @@
     updateParty(dt);
     updateEffects(dt);
     updateRate(dt);
+    updateAutoBuy(real);
     moonFlash = Math.max(0, moonFlash - dt);
 
     ctx.save();
