@@ -51,6 +51,7 @@
       bad() { tone(160, 0.15, 0.15); },
       hoot() { tone(420, 0.2, 0.35, 0, 360); tone(400, 0.22, 0.6, 0.45, 320); },
       bonk() { snap(900, 0.5, 0.05); tone(560, 0.14, 0.16, 0.03, 380); },
+      bump() { snap(700, 0.3, 0.05); tone(620, 0.12, 0.12, 0.02, 470); tone(740, 0.1, 0.14, 0.12, 540); }, // two small hoots of surprise
       whoosh() { snap(1400, 0.18, 0.12); },
       get muted() { return muted; },
       setMuted(m) { muted = m; try { localStorage.setItem(MUTE_KEY, m ? '1' : '0'); } catch (e) { /* blocked */ } },
@@ -926,10 +927,13 @@
     celebrate(() => winSheet(base, bonus, secs, newBest));
   }
 
-  /* The cards burst off the foundations and a few owls fly across the felt,
-     looking a moment ahead and swerving, rolling and flapping hard to keep out
-     of their way. Now and then one is too slow: a card clips it, it tumbles and
-     loses a feather or two, and the card glances off. */
+  /* The cards burst off the foundations and a handful of owls (a different number
+     each time) fly across the felt from all four sides, looking a moment ahead
+     and swerving, rolling and flapping hard to keep out of the cards' way. Some
+     are quicker than others: a card that clips one sends it tumbling, a feather
+     or two come loose, and the card glances off. Owls watch the cards, not each
+     other, so they bump and bounce apart too. */
+  const OWLS_MIN = 4, OWLS_MAX = 9, SHOW_MAX = 5500;
   function celebrate(done) {
     busy = true;
     const W = table.clientWidth, H = table.clientHeight, cw = L.cw, ch = L.ch;
@@ -958,15 +962,33 @@
     };
 
     const size = Math.round(Math.min(92, Math.max(44, cw * 0.72)));
-    const cross = 2.5, cruise = (W + 2 * size + 40) / cross;
-    const owls = [0, 1, 2].map(n => {
+    // Each owl flies along one axis (`a`, from its own side to the far one) and steers
+    // across it (`l`); ux, uy is the way it's heading, vx, vy its speed on the screen.
+    const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const nOwls = OWLS_MIN + Math.floor(Math.random() * (OWLS_MAX - OWLS_MIN + 1));
+    const sides = SIDES.map(q => [Math.random(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); // one from every side first, then any
+    while (sides.length < nOwls) sides.push(SIDES[Math.floor(Math.random() * 4)]);
+    const tally = { owls: nOwls, hits: 0, bumps: 0 }; // for testing
+    const owls = sides.map(([ux, uy], n) => {
       const el = document.createElement('img');
       el.src = '../owl.svg'; el.className = 'flyer'; el.alt = '';
       el.style.width = el.style.height = size + 'px';
-      el.style.transform = `translate(${-size - 20}px, -200px)`;
+      const long = ux ? W : H, wide = (ux ? H : W) - size, start = -size - 20;
+      const lane = () => wide * (0.08 + Math.random() * 0.84);
+      const o = {
+        el, ux, uy, long, wide, from: lane(), to: lane(), push: 0,
+        cruise: (long + 2 * size + 40) / (2.1 + Math.random() * 0.8),
+        at: 0.15 + n * 0.16 + Math.random() * 0.2, wits: 0.4 + Math.random() * 0.6,
+        clips: [0, 0, 0, 0, 1, 1, 1, 1, 2, 2][Math.floor(Math.random() * 10)], // how many cards can catch it out
+        roll: 0, rollDir: 1, bonk: 0, dizzy: 0, flap: n, wob: Math.random() * 6, gone: false,
+      };
+      if (!o.clips) o.wits = 1.1;
+      const go = ux + uy > 0 ? start : long + 20; // just off its own edge
+      o.x = ux ? go : o.from; o.y = ux ? o.from : go;
+      o.vx = ux * o.cruise; o.vy = uy * o.cruise;
+      el.style.transform = `translate(${o.x}px, ${o.y}px)`;
       table.appendChild(el);
-      const lane = H * (0.3 + n * 0.22);
-      return { el, lane, x: -size - 20, y: lane, vx: cruise, vy: 0, at: 0.15 + n * 0.3, roll: 0, rollDir: 1, bonk: 0, flap: n, wob: Math.random() * 6 };
+      return o;
     });
     const feathers = [];
     function feather(x, y, vx, vy) {
@@ -977,7 +999,7 @@
     }
 
     const t0 = performance.now();
-    let last = t0, cardsDone = false, swish = 0, bonked = Math.random() < 0.4; // one clipped owl at most, in most wins
+    let last = t0, cardsDone = false, swish = 0, thud = 0, flownAway = false;
     function frame(now) {
       const s = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -990,53 +1012,90 @@
         c.x = x; c.y = y;
         c.el.style.transform = `translate(${x}px, ${y}px) rotate(${c.spin * ease(t) + c.ks}deg)`;
       }
-      swish -= dt;
-      let flying = false;
-      for (const o of owls) {
-        if (s < o.at || o.gone) { flying = flying || !o.gone; continue; }
-        flying = true;
-        const ox = o.x + size / 2, oy = o.y + size / 2;
+      swish -= dt; thud -= dt;
+      const up = owls.filter(o => !o.gone && s >= o.at); // in the air
+      for (const o of up) {
+        const ox = o.x + size / 2, oy = o.y + size / 2, { ux, uy, cruise } = o;
+        const along = o.vx * ux + o.vy * uy, l = ux ? o.y : o.x, vl = ux ? o.vy : o.vx;
+        const far = Math.max(0, Math.min(1, ((ux ? o.x * ux : o.y * uy) + (ux + uy < 0 ? o.long : 0)) / o.long));
         // cruise along the lane with a gentle bob, and keep clear of any card that
         // is, or is about to be, close by
-        let ay = (o.lane + Math.sin(s * 2.4 + o.wob) * 14 - o.y) * 7 - o.vy * 3, ax = (cruise - o.vx) * 2, fear = 0;
-        for (const c of cards) {
+        const lane = Math.max(0, Math.min(o.wide, o.from + (o.to - o.from) * far + o.push));
+        let al = (lane + Math.sin(s * 2.4 + o.wob) * 14 - l) * 7 - vl * 3, aa = (cruise - along) * 2, fear = 0;
+        if (o.dizzy <= 0) for (const c of cards) {
           if (!c.on) continue;
           const [px, py, t] = where(c, s + 0.28);
           if (t >= 1) continue;
           const dx = ox - (px + cw / 2), dy = oy - (py + ch / 2), d = Math.hypot(dx, dy), R = ch * 0.65 + size * 0.85;
           if (d > R) continue;
-          const p = 1 - d / R;
+          const p = 1 - d / R, side = (ux ? dy : dx) >= 0 ? 1 : -1;
           fear = Math.max(fear, p);
-          ay += (dy >= 0 ? 1 : -1) * p * p * 9000;
-          ax += (dx >= 0 ? 1 : -1) * p * 1400;
+          al += side * p * p * 9000 * o.wits;
+          aa += (dx * ux + dy * uy >= 0 ? 1 : -1) * p * 1400 * o.wits;
           // a hard roll out of the way when one comes really close
-          if (p > 0.55 && o.roll <= 0 && o.bonk <= 0) { o.roll = 0.55; o.rollDir = dy >= 0 ? 1 : -1; if (swish <= 0) { sfx.whoosh(); swish = 0.25; } }
+          if (p > 0.55 && o.roll <= 0 && o.bonk <= 0) { o.roll = 0.55; o.rollDir = side; if (swish <= 0) { sfx.whoosh(); swish = 0.25; } }
         }
+        o.fear = o.bonk > 0 ? 0.7 : fear;
+        o.vx += (ux ? aa * ux : al) * dt; o.vy += (ux ? al : aa * uy) * dt;
         // too slow: a card that is actually touching it now
-        if (!bonked) for (const c of cards) {
+        if (o.clips > 0 && o.dizzy <= 0) for (const c of cards) {
           if (!c.on || s - c.at > c.dur) continue;
           const dx = ox - (c.x + cw / 2), dy = oy - (c.y + ch / 2);
           if (Math.abs(dx) < cw * 0.4 + size * 0.25 && Math.abs(dy) < ch * 0.4 + size * 0.25) {
-            bonked = true; o.bonk = 0.8; o.roll = 0;
-            o.vy += (dy >= 0 ? 1 : -1) * 420; o.vx *= 0.45;
+            tally.hits++; o.clips--;
+            o.bonk = 0.8; o.dizzy = 0.9; o.roll = 0;
+            o.vx *= 0.45; o.vy *= 0.45;
+            if (ux) o.vy += (dy >= 0 ? 1 : -1) * 420; else o.vx += (dx >= 0 ? 1 : -1) * 420;
             c.kvx = (dx >= 0 ? -1 : 1) * 500; c.kvy = (dy >= 0 ? -1 : 1) * 380;
             for (let f = 0; f < 3; f++) feather(ox, oy, o.vx, o.vy);
-            sfx.bonk();
+            if (thud <= 0) { sfx.bonk(); thud = 0.08; }
             break;
           }
         }
-        o.vy = Math.max(-900, Math.min(900, o.vy + ay * dt));
-        o.vx = Math.max(cruise * 0.35, Math.min(cruise * 1.9, o.vx + ax * dt));
-        o.x += o.vx * dt; o.y = Math.max(size * 0.1, Math.min(H - size * 1.1, o.y + o.vy * dt));
-        o.roll -= dt; o.bonk -= dt;
-        o.flap += dt * (9 + fear * 22);
-        let rot = Math.atan2(o.vy, o.vx) * 180 / Math.PI * 0.55;
+      }
+      // owls that fly into each other bounce apart, both a bit dazed
+      for (let i = 0; i < up.length; i++) for (let j = i + 1; j < up.length; j++) {
+        const a = up[i], b = up[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, near = size * 0.72;
+        if (d >= near) continue;
+        const nx = dx / d, ny = dy / d, gap = (near - d) / 2;
+        a.x -= nx * gap; a.y -= ny * gap; b.x += nx * gap; b.y += ny * gap;
+        const hit = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; // how fast they're closing
+        if (hit <= 0) continue;
+        const k = Math.max(hit, 160);
+        a.vx -= nx * k; a.vy -= ny * k; b.vx += nx * k; b.vy += ny * k;
+        // and off on lanes further apart, or two head on would just meet again
+        const turn = Math.random() < 0.5 ? 1 : -1;
+        for (const [o, q, w] of [[a, b, turn], [b, a, -turn]]) {
+          const off = o.ux ? o.y - q.y : o.x - q.x, way = Math.abs(off) > size * 0.15 ? Math.sign(off) : w;
+          o.push += way * size * 0.6;
+          if (o.ux) o.vy += way * 120; else o.vx += way * 120;
+          if (hit > 60) { o.bonk = Math.max(o.bonk, 0.6); o.roll = 0; }
+        }
+        if (hit > 60) {
+          tally.bumps++;
+          for (const o of [a, b]) feather(o.x + size / 2, o.y + size / 2, o.vx, o.vy);
+          if (thud <= 0) { sfx.bump(); thud = 0.12; }
+        }
+      }
+      for (const o of up) {
+        const { ux, uy, cruise } = o;
+        // it never turns back for long, though a bump can knock it backwards
+        const along = Math.max(cruise * (o.bonk > 0 ? -0.8 : 0.35), Math.min(cruise * 1.9, o.vx * ux + o.vy * uy));
+        const vl = Math.max(-900, Math.min(900, ux ? o.vy : o.vx));
+        o.vx = ux ? along * ux : vl; o.vy = ux ? vl : along * uy;
+        o.x += o.vx * dt; o.y += o.vy * dt;
+        if (ux) o.y = Math.max(0, Math.min(o.wide, o.y)); else o.x = Math.max(0, Math.min(o.wide, o.x));
+        o.roll -= dt; o.bonk -= dt; o.dizzy -= dt;
+        o.flap += dt * (9 + o.fear * 22);
+        // it stays upright and leans the way it's swerving from its heading
+        let rot = Math.atan2(ux ? vl * ux : -vl * uy, Math.max(along, cruise * 0.35)) * 180 / Math.PI * 0.55;
         if (o.roll > 0) rot += o.rollDir * 360 * (1 - o.roll / 0.55);
         if (o.bonk > 0) rot += Math.sin(o.bonk * 30) * 35 * o.bonk;
         const sq = 1 - 0.14 * (0.5 + 0.5 * Math.sin(o.flap));
         o.el.style.transform = `translate(${o.x}px, ${o.y}px) rotate(${rot}deg) scale(${1 + (1 - sq) * 0.4}, ${sq})`;
-        if (o.x > W + 40) { o.gone = true; o.el.remove(); }
+        if (ux > 0 ? o.x > W + 20 : ux < 0 ? o.x < -size - 20 : uy > 0 ? o.y > H + 20 : o.y < -size - 20) { o.gone = true; o.el.remove(); }
       }
+      const flying = owls.some(o => !o.gone);
       for (let f = feathers.length - 1; f >= 0; f--) {
         const p = feathers[f];
         p.life -= dt;
@@ -1046,18 +1105,32 @@
         p.el.style.opacity = Math.min(1, p.life * 1.5);
         if (p.life <= 0) { p.el.remove(); feathers.splice(f, 1); }
       }
+      if (!flying && !flownAway) { flownAway = true; showSheet(); }
       if (flying || feathers.length || !cardsDone) requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
 
+    // the win sheet waits for the cards and then the owls, but not for long
+    let told = false;
+    function showSheet(late) {
+      if (told || !cardsDone || !(flownAway || late)) return;
+      told = true;
+      busy = false;
+      done();
+    }
     setTimeout(() => {
       cardsDone = true;
-      busy = false;
       for (const el of els) { el.style.transition = ''; }
-      done();
+      showSheet();
     }, cards.length * 35 + 1400);
+    setTimeout(() => showSheet(true), SHOW_MAX);
     // in case the page was hidden and frames never ran
-    setTimeout(() => { for (const o of owls) o.el.remove(); for (const p of feathers) p.el.remove(); }, (cross + 2.5) * 1000);
+    setTimeout(() => {
+      for (const o of owls) { o.gone = true; o.el.remove(); }
+      for (const p of feathers) p.el.remove();
+      feathers.length = 0;
+    }, SHOW_MAX + 3000);
+    return tally;
   }
 
   /* ---------------- sheets ---------------- */
