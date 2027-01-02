@@ -33,7 +33,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../defense/og.css?v=4">
-<link rel="stylesheet" href="click.css?v=22">
+<link rel="stylesheet" href="click.css?v=23">
 </head>
 <body>
 <div id="app">
@@ -72,6 +72,7 @@
       <div class="hps"><span id="hps">0</span> per second<span id="tapRate" class="tap-rate hidden"></span></div>
       <div id="buffs" class="buffs"></div>
     </div>
+    <button id="jar" class="jar hidden"></button>
     <div id="toast" class="toast hidden" role="status"></div>
     <div id="achPop" class="ach-pop hidden" role="status"></div>
   </main>
@@ -82,6 +83,10 @@
       <p id="visitRule" class="small"></p>
       <div class="visit-bar"><i id="visitBar"></i><span id="visitGoal"></span></div>
       <button id="btnGoHome" class="link-btn">Go home</button>
+    </section>
+    <section id="wishBox" class="hidden">
+      <div class="flock-head"><h2>Moon wishes</h2><span id="wishCount" class="sky-count small"></span></div>
+      <button id="btnWish" class="sky-btn">Make a wish</button>
     </section>
     <section id="strangeBox" class="hidden">
       <div class="flock-head"><h2>Strange farms</h2><span id="strangeCount" class="sky-count small"></span></div>
@@ -232,6 +237,21 @@
     <div class="row"><button id="strangeClose" class="primary">Back to the owl</button></div>
   </div>
 </div>
+<div id="wishes" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="wishTitle">
+  <div class="card chart-card">
+    <div class="card-head">
+      <h2 id="wishTitle">Moon wishes</h2>
+      <button id="wishX" class="close-x" aria-label="Back to the owl">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p id="wishSum"></p>
+    <div id="wishOffer" class="wish-list"></div>
+    <h3 id="wishMadeHead">Your wishes</h3>
+    <div id="wishMade" class="wish-list made"></div>
+    <div class="row"><button id="wishClose" class="primary">Back to the owl</button></div>
+  </div>
+</div>
 <div id="visitDone" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="doneTitle">
   <div class="card">
     <h2 id="doneTitle"></h2>
@@ -279,12 +299,15 @@
   <h3>Buying</h3>
   <p>Each one of a kind costs 15% more than the last. ×1, ×5, ×10 and Max set how many one tap buys. The (i) on a row, or a long press, shows what it does first.</p>
   <h3>Upgrades</h3>
-  <p>Owning 1, 10, 25, 50, 100, 150, 200 or 250 of a kind unlocks an upgrade under <b>Upgrades</b> that makes that kind hoot twice as much. You have to buy it. The celebration when you reach 10, 25, 50, 100 and every 100 after doesn't raise your hoots by itself.</p>
+  <p>Owning 1, 10, 25 or 50 of a kind, and then every 50 up to 600, unlocks an upgrade under <b>Upgrades</b> that makes that kind hoot twice as much. You have to buy it. The celebration when you reach one of those numbers doesn't raise your hoots by itself.</p>
   <p>Other upgrades make your taps stronger, bring golden owls more often, or unlock the Owl's wager.</p>
   <h3>Golden owls</h3>
-  <p>Now and then a golden owl flies past. Tap it for a gift: a pile of hoots, a <b>Hoot frenzy</b> (×7 hoots per second for a while) or a <b>Tap storm</b> (×77 per tap for a few seconds). A frenzy and a storm can run together.</p>
+  <p>Now and then a golden owl flies past. Tap it for a gift: a pile of hoots, a <b>Hoot frenzy</b> (×7 hoots per second for a while) or a <b>Tap storm</b> (×77 per tap for a few seconds). A frenzy and a storm can run together, and a second storm adds its time to the first.</p>
   <h3>The moon</h3>
   <p>The moon fills as this farm hoots. Each full moon gives +5% hoots on this farm. The 4th unlocks <b>Hunting</b> and the 10th unlocks <b>A new farm</b>. Tap the moon to see how far the next one is.</p>
+  <h3>Moon wishes</h3>
+  <p>Once the moon is awake, every full moon you've never reached before, from the 30th on, gives you a wish. Tap the moon, pick one of three, and you keep it on every farm. You can wish for the same thing again to make it stronger.</p>
+  <p><b>The storm jar</b> is one of the wishes. The next tap storm you catch waits in the jar on the left of the farm until you tap it (or press J), so you can save it for a frenzy. The jar glows during one.</p>
   <h3>Hunting</h3>
   <p>Send part of the flock hunting. They hoot less but bring in mice, which buy projects and feasts (×3 hoots for a minute).</p>
   <p><b>The shopping mouse</b> is a project that adds a box under <b>Flock &amp; farm</b>. Tick it and she keeps buying the most expensive kind you have while the game is open, and moves on to a newer kind once you can afford one. Untick it when you're saving for something else.</p>
@@ -306,7 +329,7 @@
 <script src="../defense/js/data.js?v=41"></script>
 <script src="../defense/js/render.js?v=41"></script>
 <script src="casino.js?v=1"></script>
-<script src="click.js?v=45"></script>
+<script src="click.js?v=46"></script>
 <script src="../defense/js/inapp.js?v=1"></script>
 <script src="../defense/js/og.js?v=3"></script>
 </body>

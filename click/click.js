@@ -192,7 +192,8 @@
     { id: 'star', name: 'Shooting Star', plural: 'Shooting Stars', art: 'star', late: true, base: 1.7e13, hps: 6.5e7, desc: 'Every owl makes a wish. Every wish is for more hooting.' },
     { id: 'choir', name: 'Moon Choir', plural: 'Moon Choirs', art: 'choir', late: true, base: 2.6e14, hps: 4.3e8, desc: 'Owls singing from the moon itself, now that it is awake.' },
   ];
-  // Each kind gets eight x2 upgrades, unlocked by how many you own.
+  // Each kind gets fifteen x2 upgrades, unlocked by how many you own. From 50 up
+  // they come every 50, which is about as many as 1,000 times the hoots will buy.
   const TIERS = [
     { need: 1, costX: 10, name: 'Cosy nests' },
     { need: 10, costX: 60, name: 'Louder hoots' },
@@ -202,6 +203,13 @@
     { need: 150, costX: 6e9, name: 'Silver moon' },
     { need: 200, costX: 6e12, name: 'Starry chorus' },
     { need: 250, costX: 6e15, name: 'Hoot of ages' },
+    { need: 300, costX: 6e18, name: 'Northern lights' },
+    { need: 350, costX: 6e21, name: 'Comet season' },
+    { need: 400, costX: 6e24, name: 'Second sunrise' },
+    { need: 450, costX: 6e27, name: 'Solar winds' },
+    { need: 500, costX: 6e30, name: 'Milky Way' },
+    { need: 550, costX: 6e33, name: 'Deep space' },
+    { need: 600, costX: 6e36, name: 'Edge of the map' },
   ];
   const UPGRADES = [];
   for (const p of FLOCK) TIERS.forEach((t, i) => UPGRADES.push({
@@ -239,6 +247,8 @@
     get desc() { const o = 0.5 + landOdds(), st = luckStep(); return `Owl-face odds ${pct(o + st * i)} → ${pct(o + st * (i + 1))}.`; },
     unlocked: () => has('coin') && i < luckMax() && (i === 0 || has(`luck${i - 1}`)),
   });
+  // Thrifty owls (a moon wish) makes every upgrade cheaper, so a cost is worked out when it's asked for.
+  for (const u of UPGRADES) { const full = u.cost; Object.defineProperty(u, 'cost', { get: () => Math.ceil(full / thrift()) }); }
 
   // ---- state and saving ---------------------------------------------------
   // total: hoots on this farm. allTotal: hoots on every farm, ever.
@@ -250,6 +260,7 @@
     coach: 0, stars: [], skySeen: false, miceAll: 0, catRun: 0, catRunBest: 0, goldTimes: [], goldBurstBest: 0, giftBest: 0,
     stormTapsBest: 0, frenzyTapsBest: 0, tapBest: 0, s3Best: 0, allInRun: 0, allInBest: 0, feastFrenzy: false,
     strange: { lv: {}, best: {}, worn: [], seen: false, visit: null }, hot: 0, hotUntil: 0, casino: OwlCasino.blank(),
+    wishes: [], wishOffer: [], wishSeen: false, jar: 0,
     journal: ['A quiet farm at night. One owl on a stump, and a lot of hooting to do.'] });
   // While you visit a strange farm, `state` is that visit's own little farm and
   // your real one waits in mainFarm (still hooting; see settle). land is the
@@ -339,7 +350,7 @@
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); } catch (e) { /* not offered */ }
 
   // ---- numbers --------------------------------------------------------------
-  const UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'oc', 'No', 'Dc']; // a capital O looks like a zero: 181Oc
+  const UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'oc', 'No', 'Dc', 'Ud', 'Dd', 'Td', 'Qad', 'Qid', 'Sxd', 'Spd', 'Ocd', 'Nod', 'Vg']; // a capital O looks like a zero: 181Oc
   function fmt(n, small) {
     if (!isFinite(n)) return '∞';
     if (n < 1000) return small && n < 100 && n % 1 ? n.toFixed(1) : Math.floor(n).toLocaleString();
@@ -383,6 +394,46 @@
     return Math.max(0, Math.min(1, (state.total - a) / (b - a)));
   }
 
+  // ---- moon wishes --------------------------------------------------------------
+  // From the 30th full moon on, each one you've never reached before (on any
+  // farm) gives a wish: pick one of three, kept on every farm. By then a farm's
+  // own growth is so slow that each moon took about four times as long as the
+  // last; most wishes are worth about double, which makes that about twice.
+  // text says what the wish comes to at level l.
+  const WISH_FROM = 30;
+  const TIMES = ['', 'twice', 'three times'];
+  const JAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="lid" d="M7.5 3h9v2.8h-9z"/><path class="glass" d="M8 5.8v1.4C6.2 8 5 9.3 5 11.2V18.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5v-7.3C19 9.3 17.8 8 16 7.2V5.8"/><path class="bolt" d="M13 9.5l-4 5h2.6L10.8 18.7l4.4-5.6h-2.7z"/></svg>';
+  const VOICE_X = [1, 8, 20];
+  const WISHES = [
+    { id: 'jar', name: 'Storm jar', icon: JAR_SVG, max: 3, text: l => l === 1
+      ? 'When you catch a tap storm, it waits in a jar. Tap the jar to let it out when you like, and it lasts half as long again.'
+      : `The jar holds ${l} tap storms, and they last ${l === 2 ? 'twice' : '2½ times'} as long.` },
+    { id: 'help', name: 'Helping wings', icon: '🪶', max: 3, text: l => `The flock taps the big owl for you, ${l * 3} times a second.` },
+    { id: 'voice', name: 'Strong voice', icon: '📣', max: 2, text: l => `Taps hoot ×${VOICE_X[l]} whenever there's no tap storm.` },
+    { id: 'long', name: 'Long storms', icon: '⏳', max: 2, text: l => `Tap storms last ${TIMES[l]} as long.` },
+    { id: 'stormy', name: 'Stormy weather', icon: '⚡', max: 2, text: l => `Golden owls bring tap storms ${TIMES[l]} as often.` },
+    { id: 'feast', name: 'Finer feasts', icon: '🥧', max: 2, text: l => `Feasts hoot ×${3 * (l + 1)} instead of ×3.` },
+    { id: 'frenzy', name: 'Wilder frenzies', icon: '🎉', max: 2, text: l => `Hoot frenzies are ${TIMES[l]} as strong.` },
+    { id: 'thrift', name: 'Thrifty owls', icon: '🏷️', max: 3, text: l => `The flock, the farm and upgrades cost ${Math.pow(1000, l).toLocaleString()} times less.` },
+    { id: 'flock', name: 'Louder everything', icon: '🦉', max: Infinity, text: l => `All hoots ×${fmt(Math.pow(2, l))}.` },
+  ];
+  // How many times you've wished for it. Never on a visit to a strange farm.
+  const wish = id => mainFarm ? 0 : state.wishes.reduce((a, w) => a + (w === id), 0);
+  const thrift = () => Math.pow(1000, wish('thrift'));
+  const wishesEarned = () => state.ended ? Math.max(0, state.maxMoons - WISH_FROM + 1) : 0;
+  const wishesLeft = () => mainFarm ? 0 : Math.max(0, wishesEarned() - state.wishes.length);
+  // The three on offer are drawn once and saved, so a reload doesn't draw again.
+  // The first three are the ones that make a storm less a matter of luck.
+  function wishOffer() {
+    if (!wishesLeft()) return [];
+    const open = WISHES.filter(w => wish(w.id) < w.max).map(w => w.id);
+    if (!state.wishOffer.length || state.wishOffer.some(id => !open.includes(id))) {
+      const pool = state.wishes.length ? open : ['jar', 'help', 'voice'];
+      state.wishOffer = pool.map(id => [Math.random(), id]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(x => x[1]);
+    }
+    return state.wishOffer.map(id => WISHES.find(w => w.id === id));
+  }
+
   // ---- hunting: mice and what they buy ------------------------------------------
   // Owls sent hunting don't hoot, but they bring back mice, and mice buy
   // things hoots can't. All of it is for this farm only.
@@ -407,7 +458,7 @@
   ];
   // What the projects you've bought come to, for one kind of effect.
   const mprojX = key => MPROJ.reduce((a, m) => m[key] && hasM(m.id) ? a * m[key] : a, 1);
-  const FEAST_X = 3; // for feastSecs() seconds (longer with the Mouser)
+  const feastX = () => 3 * (1 + wish('feast')); // for feastSecs() seconds (longer with the Mouser)
   const feastCost = () => Math.ceil(20 * Math.pow(hasM('m12') ? 1.3 : 1.6, state.feasts));
 
   // ---- a new farm: golden feathers ----------------------------------------------
@@ -635,10 +686,11 @@
   function globalMult() {
     let m = (1 + FEATHER_BONUS * state.feathers) * (1 + moonBonus() * state.moons) * (1 + ACH_BONUS * state.ach.length);
     m *= mprojX('mult');
-    if (feastOn()) m *= FEAST_X;
+    if (feastOn()) m *= feastX();
     if (state.ended) m *= 2; // the moon is awake
     m *= skyMult(); // stars lit on the star chart
     m *= hotMult();
+    m *= Math.pow(2, wish('flock'));
     if (state.casino.ends.house) m *= OwlCasino.HOUSE_X; // your share of the casino
     if (land) m *= LAND_PACE;
     if (idleOn()) m *= charm('nap');
@@ -664,16 +716,16 @@
     for (const u of UPGRADES) if (u.art === 'click' && has(u.id)) { if (u.x2) c *= 2; pct += u.pct; }
     c = c * globalMult() + (onLand('quiet') ? baseHps() * QUIET_TAP : hps() * pct);
     c *= streakMult(s) * (charm('voice') || 1) * mprojX('tapX');
-    return c * buffX('storm');
+    return c * (buffOn('storm') ? buffX('storm') : VOICE_X[wish('voice')]);
   }
   function price(p, n) { // n more of p, each 15% dearer than the last
     const o = owned(p);
     const g = growth();
-    return Math.ceil(p.base * Math.pow(g, o) * (Math.pow(g, n) - 1) / (g - 1));
+    return Math.ceil(p.base / thrift() * Math.pow(g, o) * (Math.pow(g, n) - 1) / (g - 1));
   }
   // buyN 0 is Max: as many as the hoots will pay for
   function maxBuy(p) {
-    const g = growth(), unit = p.base * Math.pow(g, owned(p));
+    const g = growth(), unit = p.base / thrift() * Math.pow(g, owned(p));
     if (state.hoots < price(p, 1)) return 0;
     let n = Math.max(1, Math.floor(Math.log(1 + state.hoots * (g - 1) / unit) / Math.log(g)));
     while (n > 1 && price(p, n) > state.hoots) n--;
@@ -682,7 +734,7 @@
   }
   const buyCount = p => state.buyN || Math.max(1, maxBuy(p));
   const allowed = p => (!p.late || state.ended) && (!onLand('owlets') || p.id === 'owlet');
-  const revealed = p => allowed(p) && (p === FLOCK[0] || owned(p) > 0 || state.total >= p.base / 2);
+  const revealed = p => allowed(p) && (p === FLOCK[0] || owned(p) > 0 || state.total >= p.base / thrift() / 2);
   function earn(n) { state.hoots += n; state.total += n; state.allTotal += n; }
 
   // fromEl: the shop row bought from, so the new arrivals fly in from it
@@ -875,6 +927,10 @@
     ctx.strokeStyle = 'rgba(254,249,195,0.14)'; circle(ctx, mx, my, mr + 6); ctx.stroke();
     ctx.strokeStyle = 'rgba(253,224,71,0.85)';
     ctx.beginPath(); ctx.arc(mx, my, mr + 6, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke();
+    if (wishesLeft()) { // a wish is waiting
+      ctx.strokeStyle = `rgba(253,224,71,${0.35 + 0.3 * Math.sin(time * 4)})`;
+      circle(ctx, mx, my, mr + 11 + 2 * Math.sin(time * 4)); ctx.stroke();
+    }
     ctx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     if (state.ended && !ending) drawMoonFace(ctx, mx, my, mr, 1); // awake, after the ending
@@ -882,7 +938,9 @@
     const label = land ? `Goal · ${Math.floor(f * 100)}%` : `Moon ${state.moons + 1} · ${Math.floor(f * 100)}%`;
     // what the next unlocking full moon brings ("when full" if it's this one)
     const at = land ? null : !state.huntOn ? [MOON_HUNT, 'hunting'] : !state.farmOn ? [MOON_FARM, 'a new farm'] : !state.endOn ? [MOON_END, 'a surprise'] : null;
-    const next = at && (at[0] === state.moons ? `when full: ${at[1]}` : `moon ${at[0] + 1}: ${at[1]}`);
+    const next = !land && wishesLeft() ? 'tap to make a wish'
+      : !land && state.ended && state.moons >= Math.max(state.maxMoons, WISH_FROM - 1) ? 'when full: a wish'
+      : at && (at[0] === state.moons ? `when full: ${at[1]}` : `moon ${at[0] + 1}: ${at[1]}`);
     const w = Math.max(ctx.measureText(label).width, next ? ctx.measureText(next).width : 0);
     // centered under the moon, but kept inside the right edge on a narrow screen
     const tx = Math.min(mx, W - w / 2 - 4), y = my + mr + 12;
@@ -1395,21 +1453,72 @@
     const big = charm('pairs') || 1, longer = (has('gold1') ? 1.5 : 1) * big, roll = Math.random();
     burst(g.x, g.y, 30, ['#facc15', '#fde68a', '#ffffff'], 200);
     rings.push({ x: g.x, y: g.y, r0: 10, r1: 70, life: 0.6, max: 0.6, color: '#facc15' });
-    if (roll < 0.55) {
+    const stormShare = 0.1 * (1 + wish('stormy')); // the rest of the time it's a frenzy (35%) or hoots
+    if (roll < 0.65 - stormShare) {
       const gift = Math.min(state.hoots * 0.15, hps() * 900) * big + 13;
       earn(gift);
       state.giftBest = Math.max(state.giftBest, gift);
       floatText(g.x, g.y - 20, `+${fmt(gift)}`, '#fde047', 22);
       toast(`Golden owl! <b>+${fmt(gift)}</b> hoots`);
-    } else if (roll < 0.9) {
-      const fx = state.casino.ends.police ? OwlCasino.POLICE_FRENZY : 7;
+    } else if (roll < 1 - stormShare) {
+      const fx = (state.casino.ends.police ? OwlCasino.POLICE_FRENZY : 7) * (1 + wish('frenzy'));
       buffs.frenzy = { taps: 0, mult: fx, until: performance.now() + 77000 * longer, label: `Hoot frenzy: ×${fx} hoots` };
       toast(`Golden owl! <b>Hoot frenzy</b>: ×${fx} hoots per second for ${Math.round(77 * longer)} seconds` + autoFeast('frenzy'));
     } else {
-      buffs.storm = { taps: 0, mult: 77, until: performance.now() + 13000 * longer, label: 'Tap storm: ×77 per tap' };
-      toast(`Golden owl! <b>Tap storm</b>: every tap hoots ×77 for ${Math.round(13 * longer)} seconds` + autoFeast('storm'));
+      const secs = 13 * longer * (1 + wish('long'));
+      if (state.jar < wish('jar')) {
+        state.jar++;
+        toast('Golden owl! <b>A tap storm is in your jar.</b> Tap the jar to let it out');
+      } else startStorm(secs, 'Golden owl! ');
     }
+    refreshJar();
     save();
+  }
+  // A storm on top of a storm adds its time.
+  function startStorm(secs, intro) {
+    const on = buffOn('storm');
+    buffs.storm = { taps: on ? buffs.storm.taps : 0, mult: 77, until: (on ? buffs.storm.until : performance.now()) + secs * 1000, label: 'Tap storm: ×77 per tap' };
+    toast(`${intro}<b>Tap storm</b>: every tap hoots ×77 for ${Math.round((buffs.storm.until - performance.now()) / 1000)} seconds` + autoFeast('storm'));
+  }
+
+  // ---- the storm jar (a moon wish) ---------------------------------------------
+  function openJar() {
+    if (mainFarm || ending || state.jar < 1) return;
+    state.jar--;
+    const g = (has('gold1') ? 1.5 : 1) * (charm('pairs') || 1);
+    sfx.golden();
+    burst(owl.x, owl.y, 30, ['#fde68a', '#93c5fd', '#ffffff'], 220);
+    rings.push({ x: owl.x, y: owl.y, r0: owl.r, r1: owl.r * 2.4, life: 0.6, max: 0.6, color: '#93c5fd' });
+    startStorm(13 * g * (1 + wish('long')) * (1 + 0.5 * wish('jar')), 'Out of the jar! ');
+    refreshJar();
+    save();
+  }
+  function refreshJar() {
+    const b = $('#jar'), n = wish('jar');
+    b.classList.toggle('hidden', !n);
+    if (!n) return;
+    b.disabled = !state.jar;
+    b.classList.toggle('now', state.jar > 0 && buffOn('frenzy') && !buffOn('storm')); // a good moment
+    setText($('#jarN'), state.jar > 1 ? String(state.jar) : '');
+    const say = state.jar ? `Let a tap storm out of the jar (${state.jar} in it)` : 'The storm jar is empty';
+    if (b.title !== say) { b.title = say; b.setAttribute('aria-label', say); }
+  }
+
+  // Helping wings: the flock taps along, at whatever streak you have going.
+  let helpT = 0;
+  function updateHelpers(dt) {
+    const n = wish('help');
+    if (!n || ending) { helpT = 0; return; }
+    helpT += dt * n * 3;
+    const taps = Math.floor(helpT);
+    if (!taps) return;
+    helpT -= taps;
+    const c = clickPower() * taps;
+    earn(c);
+    state.clickTotal += c;
+    tapLog.push([performance.now(), c]);
+    owl.pulse = Math.max(owl.pulse, 0.45);
+    if (Math.random() < 0.2) feathers(owl.x + (Math.random() < 0.5 ? -1 : 1) * owl.r * 0.8, owl.y + owl.r * 0.3, 1);
   }
 
   // On a strange farm the gifts are smaller and quicker, so luck doesn't decide it.
@@ -1631,7 +1740,7 @@
     if (overCat(p)) { shooCat(); return; }
     if (golden && Math.hypot(p.x - golden.x, p.y - golden.y) < owl.r * 0.9) { catchGolden(); return; }
     if (Math.hypot(p.x - owl.x, p.y - owl.y) < owl.r * 1.25) { hootAt(p.x, p.y); return; }
-    if (overMoon(p)) openInfo({ moon: true });
+    if (overMoon(p)) { if (wishesLeft()) showWishes(true); else openInfo({ moon: true }); }
   });
   const overMoon = p => { const { mx, my, mr } = moonPos(); return Math.hypot(p.x - mx, p.y - (my + mr * 0.4)) < mr * 1.9; };
   canvas.addEventListener('pointermove', ev => {
@@ -1736,7 +1845,7 @@
     }
     // upgrades: what's unlocked and not yet bought, cheapest first
     const avail = UPGRADES.filter(u => !has(u.id) && u.unlocked()).sort((a, b) => a.cost - b.cost).slice(0, 6);
-    const sig = avail.map(u => u.id).join(',');
+    const sig = avail.map(u => u.id).join(',') + thrift(); // and again when prices change
     if (sig !== upSig) {
       upSig = sig;
       const box = $('#upgrades');
@@ -1820,7 +1929,7 @@
       const list = $('#mproj');
       list.innerHTML = '';
       const { b: fb } = shopRow(list, 'upgrade mouse feast',
-        `<canvas></canvas><span><span class="name">Feast</span><span class="desc">×${FEAST_X} hoots for ${feastSecs()} seconds.</span></span><span class="cost"></span>`,
+        `<canvas></canvas><span><span class="name">Feast</span><span class="desc">×${feastX()} hoots for ${feastSecs()} seconds.</span></span><span class="cost"></span>`,
         { feast: true }, () => holdFeast(fb));
       paintIcon(fb.querySelector('canvas'), 36, c => drawMouseIcon(c, 36, true));
       projRows = next.map(m => {
@@ -1842,8 +1951,8 @@
       setText(r.b.querySelector('.cost'), `${fmt(feastCost())} mice`);
       setText(r.b.querySelector('.name'), feastOn() ? 'Extend the feast' : 'Feast');
       setText(r.b.querySelector('.desc'), feastOn()
-        ? `+${feastSecs()}s more of ×${FEAST_X} hoots (${feastLeft()}s left).`
-        : `×${FEAST_X} hoots for ${feastSecs()} seconds.`);
+        ? `+${feastSecs()}s more of ×${feastX()} hoots (${feastLeft()}s left).`
+        : `×${feastX()} hoots for ${feastSecs()} seconds.`);
     }
   }
   function buyProj(m, fromEl) {
@@ -1879,7 +1988,7 @@
     if (!state.huntOn || !hasM('m6') || !autoFeastOn(kind)) return '';
     const extending = feastOn();
     if (!holdFeast(null)) return '';
-    return `<span class="story">${extending ? 'And the feast goes on' : 'And a feast'}: ×${FEAST_X} hoots for ${feastLeft()} seconds.</span>`;
+    return `<span class="story">${extending ? 'And the feast goes on' : 'And a feast'}: ×${feastX()} hoots for ${feastLeft()} seconds.</span>`;
   }
   function holdFeast(fromEl) {
     const cost = feastCost();
@@ -1894,10 +2003,10 @@
     rings.push({ x: owl.x, y: owl.y, r0: owl.r, r1: owl.r * 2.4, life: 0.7, max: 0.7, color: '#f472b6' });
     if (extending) {
       floatText(owl.x, owl.y - owl.r * 1.35, `+${feastSecs()}s feast`, '#f9a8d4', 20);
-      toast(`<b>Feast extended!</b> ${feastLeft()} seconds of ×${FEAST_X} hoots`);
+      toast(`<b>Feast extended!</b> ${feastLeft()} seconds of ×${feastX()} hoots`);
     } else {
       floatText(owl.x, owl.y - owl.r * 1.35, `+${fmt(hps() - before, true)}/s`, '#86efac', 20); flashRate();
-      toast(`<b>Feast!</b> ×${FEAST_X} hoots for ${feastLeft()} seconds`);
+      toast(`<b>Feast!</b> ×${feastX()} hoots for ${feastLeft()} seconds`);
     }
     shopDirty = true;
     save();
@@ -1969,7 +2078,7 @@
     for (const k of ['allTotal', 'clickTotal', 'clicks', 'golden', 'buyN', 'started', 'wagerPct', 'wagers', 'wagersWon', 'wagerNet', 'wagerBest',
       'wagerBestStreak', 'wagerLast', 'ach', 'journal', 'bestStreak', 'huntOn', 'farmOn', 'maxMoons',
       'catsShooed', 'endOn', 'ended', 'endHidden', 'creditsSeen', 'lateSeen', 'partied', 'coach', 'stars', 'skySeen', 'miceAll', 'catRun',
-      'catRunBest', 'goldTimes', 'goldBurstBest', 'giftBest', 'stormTapsBest', 'frenzyTapsBest', 'tapBest', 's3Best', 'allInRun', 'allInBest', 'feastFrenzy', 'strange', 'hot', 'hotUntil', 'casino']) next[k] = old[k];
+      'catRunBest', 'goldTimes', 'goldBurstBest', 'giftBest', 'stormTapsBest', 'frenzyTapsBest', 'tapBest', 's3Best', 'allInRun', 'allInBest', 'feastFrenzy', 'strange', 'hot', 'hotUntil', 'casino', 'wishes', 'wishOffer', 'wishSeen', 'jar']) next[k] = old[k];
     next.feathers = f;
     next.farms = old.farms + 1;
     state = next;
@@ -2142,7 +2251,7 @@
   let cat = null, nextCat = 50 + Math.random() * 50, lastActive = -1e9, scaredUntil = 0;
   const scaredOn = () => performance.now() < scaredUntil;
   const playing = () => !document.hidden && (performance.now() - lastActive) / 1000 < CAT_ACTIVE_SECS;
-  const modalOpen = () => !!document.querySelector('.og-dlg[open]') || !!infoFor || latelyOpen() || !$('#stats').classList.contains('hidden') || !$('#credits').classList.contains('hidden') || !$('#chart').classList.contains('hidden') || !$('#strange').classList.contains('hidden') || !$('#visitDone').classList.contains('hidden') || !$('#casino').classList.contains('hidden');
+  const modalOpen = () => !!document.querySelector('.og-dlg[open]') || !!infoFor || latelyOpen() || !$('#stats').classList.contains('hidden') || !$('#credits').classList.contains('hidden') || !$('#chart').classList.contains('hidden') || !$('#strange').classList.contains('hidden') || !$('#visitDone').classList.contains('hidden') || !$('#casino').classList.contains('hidden') || !$('#wishes').classList.contains('hidden');
   const catSize = () => Math.max(1.2, owl.r / 42);
   // The moon grows cat ears when one's on the way: a few seconds before it shows
   // up, and until it's shooed or gets through. ears goes from 0 to 1 and back.
@@ -2674,7 +2783,7 @@
     for (let i = 0; i < 3; i++) rings.push({ x: mx, y: my, r0: mr, r1: mr * (3 + i * 1.5), life: 0.7 + i * 0.25, max: 0.7 + i * 0.25, color: '#fef9c3' });
     glowT.all = time + GLOW_SECS;
     toast(`<b>Full moon ${k + 1}!</b> +${Math.round(moonBonus() * 100)}% hoots on this farm.` +
-      (unlocked ? ` <b>Unlocked: ${unlocked}</b>` : '') + (story ? `<span class="story">${story}</span>` : ''), story ? 7000 : 4200);
+      (unlocked ? ` <b>Unlocked: ${unlocked}</b>` : '') + (story && state.wishSeen && k + 1 >= WISH_FROM ? ' <b>You can make a wish.</b>' : '') + (story ? `<span class="story">${story}</span>` : ''), story ? 7000 : 4200);
   }
   const achQueue = [];
   function checkAch(quiet) {
@@ -2758,6 +2867,7 @@
         ['Moon bonus now', `+${Math.round(k * moonBonus() * 100)}%`]);
       if (!state.huntOn) rowsOut.push(['Unlocks next', `Hunting at moon ${MOON_HUNT + 1}`]);
       else if (!state.farmOn) rowsOut.push(['Unlocks next', `A new farm at moon ${MOON_FARM + 1}`]);
+      else if (state.ended) rowsOut.push(['Next wish', `full moon ${Math.max(state.maxMoons + 1, WISH_FROM)}`]);
       else if (!state.endOn) rowsOut.push(['Unlocks next', k === MOON_END ? 'A surprise when this moon is full' : `A surprise at moon ${MOON_END + 1}`]);
       // after the ending, the moon can play it again (free, and nothing changes)
       label = state.ended ? 'Replay the ending' : null;
@@ -2765,7 +2875,7 @@
     } else if (m || feast) {
       const c = feast ? feastCost() : m.cost;
       name = feast ? (feastOn() ? 'Extend the feast' : 'Feast') : m.name;
-      desc = feast ? `Spend mice on a feast: ×${FEAST_X} hoots for ${feastSecs()} seconds. Another feast while one is on adds ${feastSecs()} seconds more (the ×${FEAST_X} doesn't stack). Each feast costs more than the last.` : `${m.desc} ${m.story}`;
+      desc = feast ? `Spend mice on a feast: ×${feastX()} hoots for ${feastSecs()} seconds. Another feast while one is on adds ${feastSecs()} seconds more (the ×${feastX()} doesn't stack). Each feast costs more than the last.` : `${m.desc} ${m.story}`;
       can = state.mice >= c && !(m && hasM(m.id));
       label = m && hasM(m.id) ? 'Bought' : `${feast && feastOn() ? `Add ${feastSecs()}s` : 'Buy'} · ${fmt(c)} mice`;
       rowsOut.push(['Costs', `${fmt(c)} mice`], ['You have', `${fmt(state.mice)} mice`],
@@ -2774,7 +2884,7 @@
     } else if (p) {
       const rev = revealed(p), n = owned(p), k = TIERS.filter((t, i) => has(`${p.id}${i}`)).length;
       name = rev ? p.name : '? ? ?';
-      desc = rev ? p.desc : `Earn ${fmt(Math.max(0, p.base / 2 - state.total))} more hoots to find out what this is.`;
+      desc = rev ? p.desc : `Earn ${fmt(Math.max(0, p.base / thrift() / 2 - state.total))} more hoots to find out what this is.`;
       const bn = buyCount(p);
       cost = price(p, bn);
       can = rev && state.hoots >= cost;
@@ -2916,7 +3026,7 @@
     }
     if (hotWins()) chips.push(['hot', `Hot coin: ${hotWins()} ${hotWins() === 1 ? 'win' : 'wins'}, ×${hotMult().toFixed(1).replace('.0', '')} hoots · ${fmtTime(Math.ceil((state.hotUntil - Date.now()) / 1000))}`]);
     if (idleOn()) chips.push(['land', `Night Shift: ×${charm('nap')} hoots`]);
-    if (feastOn()) chips.push(['feast', `Feast: ×${FEAST_X} hoots · ${feastLeft()}s`]);
+    if (feastOn()) chips.push(['feast', `Feast: ×${feastX()} hoots · ${feastLeft()}s`]);
     setHTMLc($('#buffs'), chips.map(([c, t]) => `<span class="buff ${c}">${t}</span>`).join(''));
     placeToast();
   }
@@ -2942,6 +3052,7 @@
       ['Best tap streak', `×${state.bestStreak}`],
       ...(state.farms ? [['Cats shooed', state.catsShooed.toLocaleString()]] : []),
       ...(state.ended ? [['The moon', 'awake (×2 hoots)']] : []),
+      ...(state.wishes.length ? [['Moon wishes', String(state.wishes.length)]] : []),
       ['Full moons here', `${state.moons} (+${Math.round(state.moons * moonBonus() * 100)}%)`],
       ...(state.huntOn ? [['Mice', fmt(state.mice)], ['Feasts here', String(state.feasts)]] : []),
       ['Golden feathers', `${state.feathers.toLocaleString()} (+${Math.round(state.feathers * FEATHER_BONUS * 100)}%)`],
@@ -3227,6 +3338,64 @@
   $('#chart').addEventListener('click', ev => { if (ev.target.id === 'chart') showChart(false); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && chartOpen()) showChart(false); });
 
+  // ---- moon wishes: the shop box and the card ---------------------------------------------
+  function updateWishes() {
+    if (mainFarm || state.wishSeen || !wishesLeft() || ending || flip || party || !state.creditsSeen || modalOpen()) return;
+    state.wishSeen = true;
+    shopDirty = true;
+    journal('The moon has heard so much hooting that it starts taking requests.');
+    toast('<b>The moon is granting wishes.</b> Tap it to make one', 7000);
+    save();
+  }
+  function refreshWishes() {
+    const show = !mainFarm && state.wishSeen && wishesEarned() > 0, left = wishesLeft();
+    $('#wishBox').classList.toggle('hidden', !show);
+    if (!show) return;
+    setText($('#wishCount'), `${state.wishes.length} made`);
+    setText($('#btnWish'), left ? `Make a wish${left > 1 ? ` (${left} waiting)` : ''}` : 'See your wishes');
+    $('#btnWish').classList.toggle('ready', left > 0);
+  }
+  const wishRow = (w, l, pick) => `<div class="wish"><span class="wi" aria-hidden="true">${w.icon}</span><span class="w-text"><b>${w.name}</b>${w.text(l)}</span>` +
+    (pick ? `<button class="sky-btn" data-w="${w.id}" aria-label="Wish for ${w.name}">Wish</button>` : '') + '</div>';
+  function showWishes(open) {
+    $('#wishes').classList.toggle('hidden', !open);
+    if (!open) return;
+    const left = wishesLeft(), offer = wishOffer(), made = WISHES.filter(w => wish(w.id));
+    if (left) save(); // these three are the three
+    $('#wishSum').textContent = left ? 'Pick one. You keep it on every farm.' : `Your next wish comes with full moon ${Math.max(state.maxMoons + 1, WISH_FROM)}.`;
+    $('#wishOffer').innerHTML = offer.map(w => wishRow(w, wish(w.id) + 1, true)).join('');
+    $('#wishMadeHead').classList.toggle('hidden', !made.length);
+    $('#wishMade').innerHTML = made.map(w => wishRow(w, wish(w.id))).join('');
+    $('#wishes .card').scrollTop = 0;
+  }
+  function makeWish(id) {
+    const w = wishOffer().find(x => x.id === id);
+    if (!w) return;
+    state.wishes.push(id);
+    state.wishOffer = [];
+    showWishes(false); // one at a time, so a double tap can't spend two
+    const { mx, my, mr } = moonPos(), l = wish(id);
+    journal(`The owls wish on the moon: ${w.name.toLowerCase()}. The moon thinks it over, and nods.`);
+    moonFlash = MOON_FLASH;
+    glowT.all = time + GLOW_SECS;
+    sfx.moon();
+    burst(mx, my, 40, ['#fef9c3', '#c4b5fd', '#ffffff'], 220);
+    for (let i = 0; i < 3; i++) rings.push({ x: mx, y: my, r0: mr, r1: mr * (3 + i * 1.5), life: 0.7 + i * 0.25, max: 0.7 + i * 0.25, color: '#c4b5fd' });
+    toast(`<b>Wish granted: ${w.name}.</b> ${w.text(l)}`, 6000);
+    shopDirty = true;
+    save();
+  }
+  $('#wishOffer').addEventListener('click', ev => { const b = ev.target.closest('[data-w]'); if (b) makeWish(b.dataset.w); });
+  $('#btnWish').onclick = () => showWishes(true);
+  $('#wishX').onclick = $('#wishClose').onclick = () => showWishes(false);
+  $('#wishes').addEventListener('click', ev => { if (ev.target.id === 'wishes') showWishes(false); });
+  $('#jar').innerHTML = JAR_SVG + '<b id="jarN"></b>';
+  $('#jar').onclick = openJar;
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') showWishes(false);
+    if ((ev.key === 'j' || ev.key === 'J') && !ev.repeat && !ev.metaKey && !ev.ctrlKey && !ev.altKey && !typing(ev.target) && !modalOpen()) openJar();
+  });
+
   // ---- strange farms: going, coming home, and the charms --------------------------------
   const strangeOpen = () => state.ended && state.feathers >= STRANGE_AT;
   const cardOpen = id => !$(id).classList.contains('hidden');
@@ -3503,6 +3672,8 @@
     updateEffects(dt);
     updateRate(dt);
     updateAutoBuy(real);
+    updateHelpers(Math.min(real, 1)); // real time, so a slow screen doesn't slow them
+    updateWishes();
     moonFlash = Math.max(0, moonFlash - dt);
 
     ctx.save();
@@ -3532,7 +3703,7 @@
       checkMoons(false);
       achCheckT -= 1;
       if (achCheckT <= 0) { achCheckT = 5; checkAch(false); checkSky(false); }
-      refreshShop(); refreshWager(); refreshCounter(); refreshSkyBox(); refreshStrange(); refreshCasino(); updateCoach();
+      refreshShop(); refreshWager(); refreshCounter(); refreshSkyBox(); refreshStrange(); refreshCasino(); refreshWishes(); refreshJar(); updateCoach();
       if (chartOpen()) renderChart();
     }
     titleT -= real;
@@ -3542,5 +3713,5 @@
 
   // for testing in the console
   window.owlclicker = { get state() { return state; }, get golden() { return golden; }, get buffs() { return buffs; }, get flip() { return flip; }, FLOCK, UPGRADES, hps, clickPower, save, spawnGolden: () => { nextGolden = 0; },
-    get streak() { return streak; }, set streak(v) { streak = v; }, ACH, MPROJ, mps, sfx, get cat() { return cat; }, get ears() { return ears; }, get fear() { return fear; }, skit, spawnCat: (secs = 0) => { nextCat = secs; lastActive = performance.now(); }, get ending() { return ending; }, get party() { return party; }, startParty, nextNews, checkSky, SKY, updateCoach, buy, buyAllUpgrades, checkMoons, tick, withUpgrade, buyUpgrade, price, has, STRANGE, goVisit, goHome, get land() { return land; }, get mainFarm() { return mainFarm; }, startWager, winChance, casino, get arrivals() { return arrivals; } };
+    get streak() { return streak; }, set streak(v) { streak = v; }, ACH, MPROJ, mps, sfx, get cat() { return cat; }, get ears() { return ears; }, get fear() { return fear; }, skit, spawnCat: (secs = 0) => { nextCat = secs; lastActive = performance.now(); }, get ending() { return ending; }, get party() { return party; }, startParty, nextNews, checkSky, SKY, updateCoach, buy, buyAllUpgrades, checkMoons, tick, withUpgrade, buyUpgrade, price, has, STRANGE, goVisit, goHome, get land() { return land; }, get mainFarm() { return mainFarm; }, startWager, winChance, casino, get arrivals() { return arrivals; }, WISHES, wish, wishesLeft, wishOffer, showWishes, makeWish, openJar, catchGolden };
 })();
